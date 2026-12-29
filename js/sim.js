@@ -39,6 +39,7 @@ export class FjordSim {
 
     this.player = null;
     this.vents = [];
+    this.rigs = [];
     this.ice = [];
     this.nutrients = [];
     this.cells = [];
@@ -72,6 +73,10 @@ export class FjordSim {
     for (const v of this.vents) {
       v.x = this.clamp(v.x * sx, 90, width - 90);
       v.y = this.floorY;
+    }
+    for (const r of this.rigs) {
+      r.x = this.clamp(r.x * sx, 110, width - 110);
+      r.y = this.surfaceY + 4;
     }
     for (const c of this.cells) {
       c.x = this.clamp(c.x * sx, 30, width - 30);
@@ -127,6 +132,22 @@ export class FjordSim {
         colonized: i === Math.floor(ventCount / 2),
         surgeTimer: 0,
         emitTimer: 0,
+      });
+    }
+
+    // Floating glacier platforms carrying thermophile machines
+    this.rigs = [];
+    const rigCount = Math.max(3, Math.min(4, Math.floor(this.width / 320)));
+    for (let i = 0; i < rigCount; i++) {
+      const t = (i + 0.5) / rigCount;
+      this.rigs.push({
+        x: this.clamp(t * this.width + (Math.random() - 0.5) * 40, 120, this.width - 120),
+        y: this.surfaceY + 4,
+        w: 92 + Math.random() * 24,
+        h: 18,
+        heat: 42 + Math.random() * 48,
+        targetHeat: 55 + Math.random() * 35,
+        phase: Math.random() * Math.PI * 2,
       });
     }
 
@@ -314,6 +335,14 @@ export class FjordSim {
       }
     }
 
+    // Boost nearby floating thermophile rigs
+    for (const r of this.rigs) {
+      const d = Math.hypot(r.x - x, r.y - y);
+      if (d < 240) {
+        r.heat = Math.min(100, r.heat + 28);
+      }
+    }
+
     this.audio?.pulse();
     return true;
   }
@@ -442,6 +471,14 @@ export class FjordSim {
         v.emitTimer = emitInterval;
         this.spawnNutrient(v.x + (Math.random() - 0.5) * 24, v.y - v.height + 4, true);
       }
+    }
+
+    // Update floating thermophile rigs
+    for (const r of this.rigs) {
+      r.phase += dt * 1.3;
+      const seasonalShift = (this.season.ambient - 20) * 0.45;
+      const desired = this.clamp(r.targetHeat + seasonalShift + Math.sin(r.phase * 0.7) * 16, 15, 98);
+      r.heat += (desired - r.heat) * dt * 0.28;
     }
 
     // Update ice floes

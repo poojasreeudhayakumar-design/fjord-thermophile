@@ -291,6 +291,119 @@ export function renderFjord(ctx, sim) {
     ctx.restore();
   }
 
+  // 10b. Floating glacier platforms with thermophile machines & glowing heat indicators
+  for (const r of sim.rigs) {
+    const bob = Math.sin(t * 1.6 + r.phase) * 3;
+    const rx = r.x;
+    const ry = r.y + bob;
+    const heatNorm = Math.max(0, Math.min(1, r.heat / 100));
+    const heatColor =
+      heatNorm > 0.65 ? "#ff7e47" : heatNorm > 0.38 ? "#ffd166" : "#67d4ff";
+    const glowRgb =
+      heatNorm > 0.65 ? "255, 126, 71" : heatNorm > 0.38 ? "255, 209, 102" : "103, 212, 255";
+
+    ctx.save();
+    ctx.translate(rx, ry);
+
+    // Subtle glowing heat reflection under the glacier platform
+    const underGlow = ctx.createRadialGradient(0, 10, 6, 0, 18, r.w * 0.72);
+    underGlow.addColorStop(0, `rgba(${glowRgb}, ${0.18 + heatNorm * 0.16})`);
+    underGlow.addColorStop(1, `rgba(${glowRgb}, 0)`);
+    ctx.fillStyle = underGlow;
+    ctx.beginPath();
+    ctx.ellipse(0, 18, r.w * 0.72, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Floating glacier platform (crystalline ice slab)
+    ctx.fillStyle = "#c8eeff";
+    ctx.strokeStyle = "#76c2e4";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-r.w * 0.5, -2);
+    ctx.lineTo(r.w * 0.5, -2);
+    ctx.lineTo(r.w * 0.44, r.h * 0.7);
+    ctx.lineTo(r.w * 0.18, r.h * 1.05);
+    ctx.lineTo(-r.w * 0.22, r.h * 0.95);
+    ctx.lineTo(-r.w * 0.45, r.h * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Snow deck highlight
+    ctx.fillStyle = "rgba(245, 252, 255, 0.9)";
+    ctx.fillRect(-r.w * 0.46, -4, r.w * 0.92, 4);
+
+    // Machine base frame
+    ctx.fillStyle = "#1b3145";
+    ctx.strokeStyle = "#3f627d";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-28, -22, 56, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Left boiler tank with glowing heat core
+    ctx.fillStyle = "#263d52";
+    ctx.beginPath();
+    ctx.roundRect(-22, -34, 18, 28, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    const coreGlow = ctx.createRadialGradient(-13, -20, 2, -13, -20, 16);
+    coreGlow.addColorStop(0, `rgba(${glowRgb}, 0.95)`);
+    coreGlow.addColorStop(0.6, `rgba(${glowRgb}, 0.35)`);
+    coreGlow.addColorStop(1, `rgba(${glowRgb}, 0)`);
+    ctx.fillStyle = coreGlow;
+    ctx.beginPath();
+    ctx.arc(-13, -20, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = heatColor;
+    ctx.beginPath();
+    ctx.roundRect(-17, -28, 8, 16, 3);
+    ctx.fill();
+
+    // Steam chimney + rising warm vapor puffs
+    ctx.fillStyle = "#344e63";
+    ctx.fillRect(10, -40, 8, 20);
+    for (let s = 0; s < 3; s++) {
+      const puffT = (t * 0.7 + s * 0.33 + r.phase) % 1;
+      const px = 14 + Math.sin(t * 2 + s * 2 + r.phase) * 5;
+      const py = -44 - puffT * 26;
+      ctx.fillStyle = `rgba(220, 242, 255, ${(1 - puffT) * 0.32})`;
+      ctx.beginPath();
+      ctx.arc(px, py, 3 + puffT * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Glowing vertical heat indicator gauge bar
+    ctx.fillStyle = "rgba(8, 20, 32, 0.85)";
+    ctx.strokeStyle = "rgba(170, 220, 245, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(22, -32, 6, 24, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    const fillH = Math.max(3, Math.round(heatNorm * 20));
+    ctx.fillStyle = heatColor;
+    ctx.shadowColor = heatColor;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.roundRect(23.5, -10 - fillH, 3, fillH, 1.5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Top blinking heat beacon LED
+    const pulse = 0.55 + 0.45 * Math.sin(t * 5 + r.phase);
+    ctx.fillStyle = `rgba(${glowRgb}, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(14, -44, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   // 11. Water surface shimmer line
   ctx.strokeStyle = "rgba(165, 232, 255, 0.45)";
   ctx.lineWidth = 2;
