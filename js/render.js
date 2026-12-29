@@ -462,6 +462,22 @@ export function renderFjord(ctx, sim) {
     ctx.ellipse(0, 18, 152, 86, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Mid thermal gradient ring (1.5× energy value)
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 228, 174, 0.2)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 112, 62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // High-yield inner core ring (3.0× energy value)
+    ctx.strokeStyle = "rgba(255, 198, 92, 0.32)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 64, 38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
     // Dashed boundary marking the harvestable ΔT zone
     ctx.save();
     ctx.setLineDash([5, 6]);
@@ -500,7 +516,8 @@ export function renderFjord(ctx, sim) {
       ctx.fillStyle = "#6fffe9";
       ctx.font = "700 11px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`+ΔT ${Math.round(sim.deltaT)}°C`, lx * 0.5, ly * 0.5 - 8);
+      const tierLabel = sim.gradientTier ? ` · ${sim.gradientTier} ${sim.gradientMult}×` : "";
+      ctx.fillText(`+ΔT ${Math.round(sim.deltaT)}°C${tierLabel}`, lx * 0.5, ly * 0.5 - 8);
     }
 
     // Floating glacier platform (crystalline ice slab)

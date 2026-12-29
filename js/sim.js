@@ -1036,42 +1036,37 @@ export class FjordSim {
       }
     }
 
-    // Harvest energy from hot/cold temperature gradient around floating thermophile machines
+    // Harvest energy from 3 concentric hot/cold heat gradient zones around floating thermophile machines
     this.harvestingRig = null;
     this.deltaT = 0;
-    this.emberCount = 0;
-    this.gradientEnergy = 0;
-    this.batteryA = 100;
-    this.batteryB = 100;
-    this.dashing = false;
-    this.dashCooldown = 0;
-    this.dashActiveTimer = 0;
-    this.level = 1;
-    this.tutorialComplete = false;
-    this.tutorialStep = 0;
+    this.gradientTier = "";
+    this.gradientMult = 1;
     for (const r of this.rigs) {
       const dx = p.x - r.x;
       const dy = p.y - (r.y + 18);
       const d = Math.hypot(dx, dy);
-      // Gradient zone spans between the hot inner core (d < 42) and cold glacier rim (d < 155)
-      if (d > 26 && d < 155) {
+      if (d > 26 && d < 160) {
         const hotTemp = r.heat;
         const coldTemp = Math.max(2, this.season.ambient - 14);
         const dtVal = Math.max(0, hotTemp - coldTemp);
-        if (dtVal > 18 && dtVal > this.deltaT) {
+        const tier = d < 64 ? "CORE" : d < 112 ? "MID" : "OUTER";
+        const zoneMult = tier === "CORE" ? 3.0 : tier === "MID" ? 1.5 : 0.6;
+        if (dtVal > 16 && dtVal * zoneMult > this.deltaT * this.gradientMult) {
           this.deltaT = dtVal;
+          this.gradientTier = tier;
+          this.gradientMult = zoneMult;
           this.harvestingRig = r;
         }
       }
     }
     if (this.harvestingRig) {
-      const mult = this.harvestingRig.aligned ? 2.0 : 1.0;
-      const rate = (this.deltaT / 55) * 6.5 * mult;
+      const alignMult = this.harvestingRig.aligned ? 2.2 : 0.35;
+      const rate = (this.deltaT / 55) * 4.8 * this.gradientMult * alignMult;
       const gained = Math.min(rate * dt, this.maxEnergy - this.energy);
       this.energy = Math.min(this.maxEnergy, this.energy + rate * dt);
       this.gradientEnergy += Math.max(0, gained);
       this.score += rate * 0.9 * dt;
-      p.heat = Math.min(100, p.heat + (this.deltaT * 0.08 * mult) * dt);
+      p.heat = Math.min(100, p.heat + (this.deltaT * 0.06 * alignMult) * dt);
     }
 
     // Level 1 Tutorial progress tracking
