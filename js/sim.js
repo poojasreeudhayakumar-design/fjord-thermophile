@@ -474,6 +474,35 @@ export class FjordSim {
     return true;
   }
 
+  nextLevel() {
+    this.level += 1;
+    const savedScore = this.score;
+    this.reset(true);
+    this.score = savedScore;
+
+    // Scale floating thermophile rigs for higher levels
+    const count = Math.min(4, this.level + 1);
+    this.rigs = [];
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      this.rigs.push({
+        x: this.clamp(t * this.width, 120, this.width - 120),
+        y: this.surfaceY + 4,
+        w: 100,
+        h: 18,
+        heat: Math.max(40, 68 - this.level * 5),
+        targetHeat: Math.max(48, 78 - this.level * 4),
+        phase: i * 1.3,
+        angle: Math.PI / 2 + (i % 2 === 0 ? -0.85 : 0.85),
+        targetAngle: Math.PI / 2,
+        aligned: false,
+        storedEnergy: 8,
+        maxEnergy: 100,
+      });
+    }
+    this.showToast(`Level ${this.level} — Align rigs & unlock an auxiliary door!`, 3.2);
+  }
+
   unlockNearestDoor() {
     if (this.mode !== "playing") return false;
     let best = null;
@@ -708,10 +737,23 @@ export class FjordSim {
       }
     }
 
-    // Animate auxiliary doors sliding open
+    // Animate auxiliary doors sliding open & check if player reaches the open exit
     for (const d of this.doors) {
       if (d.unlocked && d.openProgress < 1) {
         d.openProgress = Math.min(1, d.openProgress + dt * 1.4);
+      }
+      if (
+        this.mode === "playing" &&
+        d.unlocked &&
+        d.openProgress > 0.65 &&
+        this.player &&
+        Math.hypot(this.player.x - d.x, this.player.y - d.y) < 56
+      ) {
+        this.score += 300;
+        this.mode = "victory";
+        this.showToast(`Level ${this.level} Cleared!`, 3.5);
+        this.audio?.seed();
+        return;
       }
     }
 

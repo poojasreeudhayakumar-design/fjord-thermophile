@@ -9,6 +9,7 @@ const hudTop = document.getElementById("hud-top");
 const hudBottom = document.getElementById("hud-bottom");
 const overlayStart = document.getElementById("overlay-start");
 const overlayPause = document.getElementById("overlay-pause");
+const overlayVictory = document.getElementById("overlay-victory");
 const overlayGameOver = document.getElementById("overlay-gameover");
 const toastEl = document.getElementById("toast");
 
@@ -27,6 +28,13 @@ const statScore = document.getElementById("stat-score");
 const endScore = document.getElementById("end-score");
 const endPeak = document.getElementById("end-peak");
 const endSeason = document.getElementById("end-season");
+
+const victoryTitle = document.getElementById("victory-title");
+const winScore = document.getElementById("win-score");
+const winLevel = document.getElementById("win-level");
+const winColony = document.getElementById("win-colony");
+const btnNextLevel = document.getElementById("btn-next-level");
+const btnRestartWin = document.getElementById("btn-restart-win");
 
 const btnStart = document.getElementById("btn-start");
 const btnPause = document.getElementById("btn-pause");
@@ -62,13 +70,22 @@ function syncOverlays() {
   const playing = sim.mode === "playing";
   const paused = sim.mode === "paused";
   const menu = sim.mode === "menu";
+  const win = sim.mode === "victory";
   const over = sim.mode === "gameover";
 
   hudTop.classList.toggle("hidden", menu);
-  hudBottom.classList.toggle("hidden", menu || over);
+  hudBottom.classList.toggle("hidden", menu || over || win);
   overlayStart.classList.toggle("hidden", !menu);
   overlayPause.classList.toggle("hidden", !paused);
+  overlayVictory.classList.toggle("hidden", !win);
   overlayGameOver.classList.toggle("hidden", !over);
+
+  if (win) {
+    victoryTitle.textContent = `Level ${sim.level} Complete!`;
+    winScore.textContent = Math.floor(sim.score).toString();
+    winLevel.textContent = String(sim.level);
+    winColony.textContent = String(sim.cells.length + 1);
+  }
 
   if (over) {
     endScore.textContent = Math.floor(sim.score).toString();
@@ -101,6 +118,12 @@ function toggleMute() {
 btnStart.addEventListener("click", startGame);
 btnRestart.addEventListener("click", startGame);
 btnRestartPause.addEventListener("click", startGame);
+btnRestartWin.addEventListener("click", startGame);
+btnNextLevel.addEventListener("click", () => {
+  audio.unlock();
+  sim.nextLevel();
+  syncOverlays();
+});
 btnPause.addEventListener("click", togglePause);
 btnResume.addEventListener("click", togglePause);
 btnMute.addEventListener("click", toggleMute);
