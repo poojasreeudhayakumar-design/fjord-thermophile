@@ -80,22 +80,34 @@
     <!-- Toast message -->
     <div id="toast" class="toast hidden"></div>
 
-    <!-- Start Overlay -->
+    <!-- Start / Main Menu Overlay -->
     <div id="overlay-start" class="overlay">
       <div class="panel">
         <div class="badge">2D THERMAL ECOSYSTEM SIM</div>
         <h1>Fjord Thermophile</h1>
         <p class="subtitle">
-          Guide a bioluminescent thermophile colony where glacial meltwater meets volcanic seafloor vents.
-          Balance heat, gather minerals, and endure shifting Nordic tides.
+          Pilot your thermal rig across a frozen Nordic fjord. Align floating thermophile machines,
+          harvest ΔT heat gradients, collect cooling embers, and power the auxiliary doors.
         </p>
-        <div class="controls-grid">
-          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> or <kbd>Drag</kbd> Swim</div>
-          <div><kbd>Space</kbd> / <kbd>Click</kbd> Thermal Pulse</div>
-          <div><kbd>1</kbd> Seed Vent &nbsp; <kbd>2</kbd> Spawn Spores</div>
-          <div><kbd>3</kbd> Vent Surge &nbsp; <kbd>P</kbd> Pause</div>
+
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button id="btn-start" class="primary-btn">▶ Play</button>
+          <button id="btn-instructions" class="secondary-btn">Instructions</button>
         </div>
-        <button id="btn-start" class="primary-btn">Dive Into the Fjord</button>
+
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button id="btn-lvl-1" class="secondary-btn" style="padding: 8px 16px; font-size: 13px;">Level 1 · Tutorial</button>
+          <button id="btn-lvl-2" class="secondary-btn" style="padding: 8px 16px; font-size: 13px;">Level 2 · Glacier Channels</button>
+        </div>
+
+        <div id="instructions-box" class="controls-grid hidden" style="margin-bottom: 0;">
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Swim</div>
+          <div><kbd>Shift</kbd> / <kbd>K</kbd> High-Speed Dash</div>
+          <div><kbd>Q</kbd> / <kbd>E</kbd> Align Rig</div>
+          <div><kbd>F</kbd> Power Auxiliary Door</div>
+          <div><kbd>Space</kbd> / <kbd>Click</kbd> Thermal Pulse</div>
+          <div><kbd>P</kbd> Pause &nbsp; <kbd>M</kbd> Mute</div>
+        </div>
       </div>
     </div>
 

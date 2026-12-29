@@ -40,6 +40,10 @@ const btnNextLevel = document.getElementById("btn-next-level");
 const btnRestartWin = document.getElementById("btn-restart-win");
 
 const btnStart = document.getElementById("btn-start");
+const btnInstructions = document.getElementById("btn-instructions");
+const instructionsBox = document.getElementById("instructions-box");
+const btnLvl1 = document.getElementById("btn-lvl-1");
+const btnLvl2 = document.getElementById("btn-lvl-2");
 const btnPause = document.getElementById("btn-pause");
 const btnResume = document.getElementById("btn-resume");
 const btnRestart = document.getElementById("btn-restart");
@@ -119,6 +123,21 @@ function toggleMute() {
 
 // Buttons
 btnStart.addEventListener("click", startGame);
+btnInstructions.addEventListener("click", () => {
+  instructionsBox.classList.toggle("hidden");
+});
+btnLvl1.addEventListener("click", () => {
+  audio.unlock();
+  sim.level = 1;
+  sim.reset(true);
+  syncOverlays();
+});
+btnLvl2.addEventListener("click", () => {
+  audio.unlock();
+  sim.level = 1;
+  sim.nextLevel();
+  syncOverlays();
+});
 btnRestart.addEventListener("click", startGame);
 btnRestartPause.addEventListener("click", startGame);
 btnRestartWin.addEventListener("click", startGame);
