@@ -267,6 +267,31 @@ export function renderFjord(ctx, sim) {
     ctx.fill();
   }
 
+  // 9b. Glowing cooling embers around floating glacier platforms
+  for (const em of sim.embers) {
+    const flicker = 0.8 + Math.sin(em.phase * 1.8) * 0.25;
+    const outer = em.warm ? "rgba(255, 165, 80, 0.34)" : "rgba(103, 212, 255, 0.34)";
+    const core = em.warm ? "#ffe49e" : "#b8f2ff";
+
+    ctx.fillStyle = outer;
+    ctx.beginPath();
+    ctx.arc(em.x, em.y, em.r * 2.8 * flicker, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(em.x, em.y);
+    ctx.rotate(em.phase * 0.4);
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.moveTo(0, -em.r * 1.3);
+    ctx.lineTo(em.r * 0.9, 0);
+    ctx.lineTo(0, em.r * 1.3);
+    ctx.lineTo(-em.r * 0.9, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   // 10. Glacial ice floes near surface
   for (const f of sim.ice) {
     const scale = 1 - f.melt * 0.45;

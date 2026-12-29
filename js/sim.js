@@ -42,6 +42,7 @@ export class FjordSim {
     this.player = null;
     this.vents = [];
     this.rigs = [];
+    this.embers = [];
     this.ice = [];
     this.nutrients = [];
     this.cells = [];
@@ -141,6 +142,7 @@ export class FjordSim {
 
     // Floating glacier platforms carrying thermophile machines
     this.rigs = [];
+    this.embers = [];
     const rigCount = Math.max(3, Math.min(4, Math.floor(this.width / 320)));
     for (let i = 0; i < rigCount; i++) {
       const t = (i + 0.5) / rigCount;
@@ -553,6 +555,33 @@ export class FjordSim {
           }
         }
       }
+
+      // Periodically shed glowing cooling embers around the glacier platform
+      if (this.embers.length < 24 && Math.random() < dt * (r.aligned ? 0.9 : 0.45)) {
+        this.embers.push({
+          x: r.x + (Math.random() - 0.5) * (r.w * 1.5),
+          y: r.y + 16 + Math.random() * 54,
+          vx: (Math.random() - 0.5) * 14,
+          vy: 4 + Math.random() * 10,
+          r: 4 + Math.random() * 2.5,
+          value: 6,
+          life: 14 + Math.random() * 6,
+          phase: Math.random() * Math.PI * 2,
+          warm: r.aligned || r.heat > 60,
+        });
+      }
+    }
+
+    // Update cooling embers
+    for (let i = this.embers.length - 1; i >= 0; i--) {
+      const em = this.embers[i];
+      em.phase += dt * 3.4;
+      em.life -= dt;
+      em.x += (em.vx + Math.sin(em.phase) * 10) * dt;
+      em.y += em.vy * dt;
+      if (em.y > this.floorY - 14 || em.life <= 0) {
+        this.embers.splice(i, 1);
+      }
     }
 
     // Update ice floes
@@ -683,6 +712,19 @@ export class FjordSim {
     const localTemp = this.sampleTemperature(p.x, p.y);
     const targetHeat = this.clamp(localTemp * 1.15, 0, 100);
     p.heat += (targetHeat - p.heat) * dt * 0.42;
+
+    // Player cooling ember collection
+    for (let i = this.embers.length - 1; i >= 0; i--) {
+      const em = this.embers[i];
+      const d = Math.hypot(em.x - p.x, em.y - p.y);
+      if (d < p.radius + em.r + 22) {
+        this.energy = Math.min(this.maxEnergy, this.energy + em.value);
+        this.score += 18;
+        p.heat = Math.min(100, p.heat + 4);
+        this.embers.splice(i, 1);
+        this.audio?.collect();
+      }
+    }
 
     // Player nutrient collection
     for (let i = this.nutrients.length - 1; i >= 0; i--) {
