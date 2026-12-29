@@ -489,6 +489,23 @@ export function renderFjord(ctx, sim) {
       ctx.fillText("Q / E ALIGN", 0, -52);
     }
 
+    // Per-machine stored energy bar
+    const eNorm = Math.max(0, Math.min(1, (r.storedEnergy || 0) / (r.maxEnergy || 100)));
+    ctx.fillStyle = "rgba(6, 18, 28, 0.82)";
+    ctx.strokeStyle = r.aligned ? "rgba(56, 228, 174, 0.65)" : "rgba(150, 210, 240, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(-24, -66, 48, 6, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    if (eNorm > 0.01) {
+      ctx.fillStyle = r.aligned ? "#38e4ae" : "#67d4ff";
+      ctx.beginPath();
+      ctx.roundRect(-23, -65, Math.max(2, 46 * eNorm), 4, 2);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 

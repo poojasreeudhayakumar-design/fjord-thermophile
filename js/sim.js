@@ -156,6 +156,8 @@ export class FjordSim {
         angle: Math.PI / 2 + (Math.random() < 0.5 ? -0.9 : 0.9),
         targetAngle: Math.PI / 2,
         aligned: false,
+        storedEnergy: 0,
+        maxEnergy: 100,
       });
     }
 
@@ -530,6 +532,26 @@ export class FjordSim {
       }
       if (nearestVent) {
         r.targetAngle = Math.atan2(nearestVent.y - r.y, nearestVent.x - r.x);
+      }
+
+      // Per-thermophile energy collection & storage
+      if (this.mode === "playing") {
+        if (r.aligned) {
+          r.storedEnergy = Math.min(r.maxEnergy, r.storedEnergy + (9 + r.heat * 0.1) * dt);
+        } else {
+          r.storedEnergy = Math.max(0, r.storedEnergy - 1.2 * dt);
+        }
+
+        // Player collects stored energy when swimming near the rig
+        const dPlayer = Math.hypot(this.player.x - r.x, this.player.y - (r.y + 18));
+        if (dPlayer < 130 && r.storedEnergy > 2 && this.energy < this.maxEnergy) {
+          const transfer = Math.min(r.storedEnergy, 28 * dt, this.maxEnergy - this.energy);
+          if (transfer > 0) {
+            r.storedEnergy -= transfer;
+            this.energy += transfer;
+            this.score += transfer * 1.4;
+          }
+        }
       }
     }
 
