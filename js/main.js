@@ -17,6 +17,10 @@ const statHeat = document.getElementById("stat-heat");
 const barHeat = document.getElementById("bar-heat");
 const statEnergy = document.getElementById("stat-energy");
 const barEnergy = document.getElementById("bar-energy");
+const statBatA = document.getElementById("stat-bata");
+const barBatA = document.getElementById("bar-bata");
+const statBatB = document.getElementById("stat-batb");
+const barBatB = document.getElementById("bar-batb");
 const statSeason = document.getElementById("stat-season");
 const statScore = document.getElementById("stat-score");
 
@@ -128,6 +132,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "s" || k === "arrowdown") sim.input.down = true;
   if (k === "a" || k === "arrowleft") sim.input.left = true;
   if (k === "d" || k === "arrowright") sim.input.right = true;
+  if (k === "shift") sim.input.dash = true;
 
   if (e.repeat) return;
 
@@ -166,6 +171,7 @@ window.addEventListener("keyup", (e) => {
   if (k === "s" || k === "arrowdown") sim.input.down = false;
   if (k === "a" || k === "arrowleft") sim.input.left = false;
   if (k === "d" || k === "arrowright") sim.input.right = false;
+  if (k === "shift") sim.input.dash = false;
 });
 
 // Pointer / touch drag + click pulse
@@ -209,6 +215,12 @@ function updateHUD() {
   barHeat.style.width = `${Math.max(0, Math.min(100, heat))}%`;
   statEnergy.textContent = String(energy);
   barEnergy.style.width = `${Math.max(0, Math.min(100, (energy / sim.maxEnergy) * 100))}%`;
+  const batA = Math.round(sim.batteryA);
+  const batB = Math.round(sim.batteryB);
+  statBatA.textContent = `${batA}%`;
+  barBatA.style.width = `${batA}%`;
+  statBatB.textContent = `${batB}%`;
+  barBatB.style.width = `${batB}%`;
   statSeason.textContent = sim.season.name;
   statScore.textContent = String(Math.floor(sim.score));
 

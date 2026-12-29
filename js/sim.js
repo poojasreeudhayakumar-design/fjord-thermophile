@@ -37,6 +37,9 @@ export class FjordSim {
     this.deltaT = 0;
     this.emberCount = 0;
     this.gradientEnergy = 0;
+    this.batteryA = 100;
+    this.batteryB = 100;
+    this.dashing = false;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -63,6 +66,7 @@ export class FjordSim {
       pointerActive: false,
       pointerX: width * 0.5,
       pointerY: height * 0.5,
+      dash: false,
     };
 
     this.reset(false);
@@ -111,6 +115,9 @@ export class FjordSim {
     this.deltaT = 0;
     this.emberCount = 0;
     this.gradientEnergy = 0;
+    this.batteryA = 100;
+    this.batteryB = 100;
+    this.dashing = false;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -743,10 +750,22 @@ export class FjordSim {
       return;
     }
 
-    // Player movement (snappy keyboard & mouse response)
+    // Player movement (snappy keyboard & mouse response + Shift high-speed dash)
     const p = this.player;
     p.pulseCooldown = Math.max(0, p.pulseCooldown - dt);
-    const accel = 760;
+    const wantsDash = this.input.dash && this.batteryA > 2 && this.batteryB > 2;
+    this.dashing = wantsDash && (this.input.up || this.input.down || this.input.left || this.input.right || this.input.pointerActive);
+    const accel = this.dashing ? 1480 : 760;
+
+    if (this.dashing) {
+      // Both batteries drain during high-speed dashes
+      this.batteryA = Math.max(0, this.batteryA - 28 * dt);
+      this.batteryB = Math.max(0, this.batteryB - 24 * dt);
+    } else {
+      const recharge = this.harvestingRig ? 18 : 8.5;
+      this.batteryA = Math.min(100, this.batteryA + recharge * dt);
+      this.batteryB = Math.min(100, this.batteryB + recharge * 0.9 * dt);
+    }
     let ax = 0;
     let ay = 0;
 
@@ -826,6 +845,9 @@ export class FjordSim {
     this.deltaT = 0;
     this.emberCount = 0;
     this.gradientEnergy = 0;
+    this.batteryA = 100;
+    this.batteryB = 100;
+    this.dashing = false;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
