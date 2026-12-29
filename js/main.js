@@ -179,6 +179,18 @@ window.addEventListener("pointerup", () => {
   sim.input.pointerActive = false;
 });
 
+window.addEventListener("pointercancel", () => {
+  sim.input.pointerActive = false;
+});
+
+window.addEventListener("blur", () => {
+  sim.input.up = false;
+  sim.input.down = false;
+  sim.input.left = false;
+  sim.input.right = false;
+  sim.input.pointerActive = false;
+});
+
 function updateHUD() {
   const heat = Math.round(sim.player.heat);
   const energy = Math.floor(sim.energy);

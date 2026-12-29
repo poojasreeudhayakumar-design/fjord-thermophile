@@ -559,10 +559,10 @@ export class FjordSim {
       return;
     }
 
-    // Player movement
+    // Player movement (snappy keyboard & mouse response)
     const p = this.player;
     p.pulseCooldown = Math.max(0, p.pulseCooldown - dt);
-    const accel = 520;
+    const accel = 760;
     let ax = 0;
     let ay = 0;
 
