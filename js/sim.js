@@ -54,6 +54,7 @@ export class FjordSim {
     this.rigs = [];
     this.embers = [];
     this.doors = [];
+    this.obstacles = [];
     this.ice = [];
     this.nutrients = [];
     this.cells = [];
@@ -207,6 +208,9 @@ export class FjordSim {
         openProgress: 0,
       },
     ];
+
+    // Submerged glacier pillars forming narrow channels (populated in Level 2+)
+    this.obstacles = [];
 
     // Drifting glacial ice floes
     this.ice = [];
@@ -481,26 +485,49 @@ export class FjordSim {
     this.score = savedScore;
 
     // Scale floating thermophile rigs for higher levels
-    const count = Math.min(4, this.level + 1);
+    const count = Math.min(5, this.level + 2);
     this.rigs = [];
     for (let i = 0; i < count; i++) {
       const t = (i + 0.5) / count;
       this.rigs.push({
-        x: this.clamp(t * this.width, 120, this.width - 120),
+        x: this.clamp(t * this.width, 110, this.width - 110),
         y: this.surfaceY + 4,
-        w: 100,
+        w: 96,
         h: 18,
-        heat: Math.max(40, 68 - this.level * 5),
-        targetHeat: Math.max(48, 78 - this.level * 4),
+        heat: Math.max(36, 66 - this.level * 6),
+        targetHeat: Math.max(44, 76 - this.level * 5),
         phase: i * 1.3,
-        angle: Math.PI / 2 + (i % 2 === 0 ? -0.85 : 0.85),
+        angle: Math.PI / 2 + (i % 2 === 0 ? -0.95 : 0.95),
         targetAngle: Math.PI / 2,
         aligned: false,
-        storedEnergy: 8,
+        storedEnergy: 6,
         maxEnergy: 100,
       });
     }
-    this.showToast(`Level ${this.level} — Align rigs & unlock an auxiliary door!`, 3.2);
+
+    // Harder auxiliary door requirements on Level 2+
+    for (const d of this.doors) {
+      d.cost = Math.min(4, this.level + 1);
+      d.energyCost = Math.min(60, 15 + this.level * 15);
+    }
+
+    // Narrow glacier channel walls creating difficult underwater routes
+    this.obstacles = [];
+    const wallCount = Math.min(4, this.level + 1);
+    for (let i = 0; i < wallCount; i++) {
+      const wx = ((i + 1) / (wallCount + 1)) * this.width;
+      const fromTop = i % 2 === 0;
+      const wh = (this.floorY - this.surfaceY) * (fromTop ? 0.5 : 0.44);
+      this.obstacles.push({
+        x: wx,
+        y: fromTop ? this.surfaceY : this.floorY - wh,
+        w: 44,
+        h: wh,
+        fromTop,
+      });
+    }
+
+    this.showToast(`Level ${this.level} — Navigate narrow glacier channels & power the exit!`, 3.6);
   }
 
   unlockNearestDoor() {
@@ -886,6 +913,33 @@ export class FjordSim {
     p.y += p.vy * dt;
     p.x = this.clamp(p.x, 26, this.width - 26);
     p.y = this.clamp(p.y, this.surfaceY + 18, this.floorY - 16);
+
+    // Smooth collision with narrow glacier channel walls
+    for (const o of this.obstacles) {
+      const halfW = o.w * 0.5 + p.radius;
+      const top = o.y - p.radius;
+      const bot = o.y + o.h + p.radius;
+      if (p.x > o.x - halfW && p.x < o.x + halfW && p.y > top && p.y < bot) {
+        const pushLeft = Math.abs(p.x - (o.x - halfW));
+        const pushRight = Math.abs(o.x + halfW - p.x);
+        const pushTop = Math.abs(p.y - top);
+        const pushBot = Math.abs(bot - p.y);
+        const m = Math.min(pushLeft, pushRight, pushTop, pushBot);
+        if (m === pushLeft) {
+          p.x = o.x - halfW;
+          p.vx = Math.min(0, p.vx);
+        } else if (m === pushRight) {
+          p.x = o.x + halfW;
+          p.vx = Math.max(0, p.vx);
+        } else if (m === pushTop) {
+          p.y = top;
+          p.vy = Math.min(0, p.vy);
+        } else {
+          p.y = bot;
+          p.vy = Math.max(0, p.vy);
+        }
+      }
+    }
 
     const speed = Math.hypot(p.vx, p.vy);
     if (speed > 8) {

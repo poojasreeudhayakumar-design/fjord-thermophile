@@ -190,6 +190,25 @@ export function renderFjord(ctx, sim) {
   drawCliff(ctx, 0, surf - 24, floor + 20, 74, true);
   drawCliff(ctx, w, surf - 24, floor + 20, 74, false);
 
+  // 5b. Narrow glacier channel walls (Level 2+ obstacles)
+  for (const o of sim.obstacles || []) {
+    const g = ctx.createLinearGradient(o.x - o.w * 0.5, o.y, o.x + o.w * 0.5, o.y + o.h);
+    g.addColorStop(0, "rgba(195, 238, 255, 0.92)");
+    g.addColorStop(0.55, "rgba(95, 178, 218, 0.88)");
+    g.addColorStop(1, "rgba(38, 96, 134, 0.92)");
+    ctx.fillStyle = g;
+    ctx.strokeStyle = "rgba(155, 228, 255, 0.7)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(o.x - o.w * 0.5, o.y, o.w, o.h, o.fromTop ? [0, 0, 14, 14] : [14, 14, 0, 0]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Vertical ice facet highlight
+    ctx.fillStyle = "rgba(235, 250, 255, 0.25)";
+    ctx.fillRect(o.x - o.w * 0.28, o.y + 6, o.w * 0.16, Math.max(8, o.h - 12));
+  }
+
   // 6. Seafloor terrain
   ctx.fillStyle = "#08131d";
   ctx.beginPath();
