@@ -33,6 +33,8 @@ export class FjordSim {
     this.maxEnergy = 100;
     this.toastText = "";
     this.toastTimer = 0;
+    this.harvestingRig = null;
+    this.deltaT = 0;
 
     this.surfaceY = 78;
     this.floorY = height - 46;
@@ -98,6 +100,8 @@ export class FjordSim {
     this.energy = 52;
     this.toastText = "";
     this.toastTimer = 0;
+    this.harvestingRig = null;
+    this.deltaT = 0;
 
     this.surfaceY = Math.max(130, Math.min(220, this.height * 0.25));
     this.floorY = this.height - Math.max(38, this.height * 0.07);
@@ -621,6 +625,31 @@ export class FjordSim {
         this.nutrients.splice(i, 1);
         this.audio?.collect();
       }
+    }
+
+    // Harvest energy from hot/cold temperature gradient around floating thermophile machines
+    this.harvestingRig = null;
+    this.deltaT = 0;
+    for (const r of this.rigs) {
+      const dx = p.x - r.x;
+      const dy = p.y - (r.y + 18);
+      const d = Math.hypot(dx, dy);
+      // Gradient zone spans between the hot inner core (d < 42) and cold glacier rim (d < 155)
+      if (d > 26 && d < 155) {
+        const hotTemp = r.heat;
+        const coldTemp = Math.max(2, this.season.ambient - 14);
+        const dtVal = Math.max(0, hotTemp - coldTemp);
+        if (dtVal > 18 && dtVal > this.deltaT) {
+          this.deltaT = dtVal;
+          this.harvestingRig = r;
+        }
+      }
+    }
+    if (this.harvestingRig) {
+      const rate = (this.deltaT / 55) * 6.5;
+      this.energy = Math.min(this.maxEnergy, this.energy + rate * dt);
+      this.score += rate * 0.9 * dt;
+      p.heat = Math.min(100, p.heat + (this.deltaT * 0.08) * dt);
     }
 
     // Passive score from colonized vents & colony size

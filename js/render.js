@@ -305,14 +305,56 @@ export function renderFjord(ctx, sim) {
     ctx.save();
     ctx.translate(rx, ry);
 
-    // Subtle glowing heat reflection under the glacier platform
+    // Cold outer gradient ring around the floating glacier platform
+    const coldRing = ctx.createRadialGradient(0, 18, 42, 0, 18, 152);
+    coldRing.addColorStop(0, "rgba(103, 212, 255, 0)");
+    coldRing.addColorStop(0.55, "rgba(103, 212, 255, 0.14)");
+    coldRing.addColorStop(1, "rgba(103, 212, 255, 0)");
+    ctx.fillStyle = coldRing;
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 152, 86, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dashed boundary marking the harvestable ΔT zone
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle =
+      sim.harvestingRig === r ? "rgba(56, 228, 174, 0.65)" : "rgba(130, 220, 255, 0.22)";
+    ctx.lineWidth = sim.harvestingRig === r ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 146, 80, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle glowing heat reflection under the glacier platform (hot inner zone)
     const underGlow = ctx.createRadialGradient(0, 10, 6, 0, 18, r.w * 0.72);
-    underGlow.addColorStop(0, `rgba(${glowRgb}, ${0.18 + heatNorm * 0.16})`);
+    underGlow.addColorStop(0, `rgba(${glowRgb}, ${0.26 + heatNorm * 0.2})`);
     underGlow.addColorStop(1, `rgba(${glowRgb}, 0)`);
     ctx.fillStyle = underGlow;
     ctx.beginPath();
-    ctx.ellipse(0, 18, r.w * 0.72, 24, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 18, r.w * 0.72, 28, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Active ΔT energy-harvesting tether to the player rig
+    if (sim.harvestingRig === r && sim.player) {
+      const lx = sim.player.x - rx;
+      const ly = sim.player.y - ry;
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 228, 174, 0.78)";
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -t * 36;
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(lx, ly);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#6fffe9";
+      ctx.font = "700 11px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`+ΔT ${Math.round(sim.deltaT)}°C`, lx * 0.5, ly * 0.5 - 8);
+    }
 
     // Floating glacier platform (crystalline ice slab)
     ctx.fillStyle = "#c8eeff";
