@@ -438,10 +438,56 @@ export function renderFjord(ctx, sim) {
 
     // Top blinking heat beacon LED
     const pulse = 0.55 + 0.45 * Math.sin(t * 5 + r.phase);
-    ctx.fillStyle = `rgba(${glowRgb}, ${pulse})`;
+    ctx.fillStyle = r.aligned
+      ? `rgba(56, 228, 174, ${0.65 + pulse * 0.35})`
+      : `rgba(${glowRgb}, ${pulse})`;
     ctx.beginPath();
     ctx.arc(14, -44, 3, 0, Math.PI * 2);
     ctx.fill();
+
+    // Rotating thermal alignment dish underneath the platform
+    ctx.save();
+    ctx.translate(0, 12);
+
+    // Subtle target guide line pointing toward the nearest hydrothermal vent
+    ctx.save();
+    ctx.rotate(r.targetAngle);
+    ctx.strokeStyle = r.aligned ? "rgba(56, 228, 174, 0.72)" : "rgba(255, 209, 102, 0.28)";
+    ctx.lineWidth = r.aligned ? 2.6 : 1.3;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(12, 0);
+    ctx.lineTo(r.aligned ? 140 : 62, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // Player-rotatable collector turret
+    ctx.save();
+    ctx.rotate(r.angle);
+    ctx.fillStyle = r.aligned ? "#38e4ae" : "#d99b38";
+    ctx.strokeStyle = "#122636";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.lineTo(18, -3);
+    ctx.lineTo(18, 3);
+    ctx.lineTo(0, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+
+    // Visual alignment status badge above the rig
+    ctx.font = "700 10px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    if (r.aligned) {
+      ctx.fillStyle = "#6fffe9";
+      ctx.fillText("✓ ALIGNED", 0, -52);
+    } else {
+      ctx.fillStyle = "rgba(215, 238, 252, 0.72)";
+      ctx.fillText("Q / E ALIGN", 0, -52);
+    }
 
     ctx.restore();
   }

@@ -144,6 +144,12 @@ window.addEventListener("keydown", (e) => {
   } else if (k === "3") {
     audio.unlock();
     sim.surgeNearestVent();
+  } else if (k === "q") {
+    audio.unlock();
+    sim.rotateNearestRig(-0.22);
+  } else if (k === "e") {
+    audio.unlock();
+    sim.rotateNearestRig(0.22);
   } else if (k === "p") {
     togglePause();
   } else if (k === "m") {

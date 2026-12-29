@@ -144,14 +144,18 @@ export class FjordSim {
     const rigCount = Math.max(3, Math.min(4, Math.floor(this.width / 320)));
     for (let i = 0; i < rigCount; i++) {
       const t = (i + 0.5) / rigCount;
+      const rx = this.clamp(t * this.width + (Math.random() - 0.5) * 40, 120, this.width - 120);
       this.rigs.push({
-        x: this.clamp(t * this.width + (Math.random() - 0.5) * 40, 120, this.width - 120),
+        x: rx,
         y: this.surfaceY + 4,
         w: 92 + Math.random() * 24,
         h: 18,
         heat: 42 + Math.random() * 48,
         targetHeat: 55 + Math.random() * 35,
         phase: Math.random() * Math.PI * 2,
+        angle: Math.PI / 2 + (Math.random() < 0.5 ? -0.9 : 0.9),
+        targetAngle: Math.PI / 2,
+        aligned: false,
       });
     }
 
@@ -351,6 +355,37 @@ export class FjordSim {
     return true;
   }
 
+  rotateNearestRig(deltaRad) {
+    if (this.mode !== "playing") return false;
+    let best = null;
+    let bestD = Infinity;
+    for (const r of this.rigs) {
+      const d = Math.hypot(r.x - this.player.x, r.y - this.player.y);
+      if (d < bestD) {
+        bestD = d;
+        best = r;
+      }
+    }
+    if (!best || bestD > 300) {
+      this.showToast("Swim closer to a thermophile rig to rotate (Q / E)");
+      return false;
+    }
+    best.angle = ((best.angle + deltaRad) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const diff = Math.abs(Math.atan2(Math.sin(best.angle - best.targetAngle), Math.cos(best.angle - best.targetAngle)));
+    const wasAligned = best.aligned;
+    best.aligned = diff < 0.28;
+    if (best.aligned && !wasAligned) {
+      best.angle = best.targetAngle;
+      best.heat = Math.min(100, best.heat + 20);
+      this.score += 75;
+      this.showToast("Rig aligned with vent! 2× ΔT harvest (+75)");
+      this.audio?.seed();
+    } else if (!best.aligned) {
+      this.audio?.playTone(280, 320, 0.08, 0.03, "triangle");
+    }
+    return true;
+  }
+
   seedNearestVent() {
     if (this.mode !== "playing") return false;
     if (this.energy < COSTS.seed) {
@@ -477,12 +512,25 @@ export class FjordSim {
       }
     }
 
-    // Update floating thermophile rigs
+    // Update floating thermophile rigs & target vent alignment angles
     for (const r of this.rigs) {
       r.phase += dt * 1.3;
       const seasonalShift = (this.season.ambient - 20) * 0.45;
       const desired = this.clamp(r.targetHeat + seasonalShift + Math.sin(r.phase * 0.7) * 16, 15, 98);
       r.heat += (desired - r.heat) * dt * 0.28;
+
+      let nearestVent = null;
+      let minVD = Infinity;
+      for (const v of this.vents) {
+        const d = Math.abs(v.x - r.x);
+        if (d < minVD) {
+          minVD = d;
+          nearestVent = v;
+        }
+      }
+      if (nearestVent) {
+        r.targetAngle = Math.atan2(nearestVent.y - r.y, nearestVent.x - r.x);
+      }
     }
 
     // Update ice floes
@@ -646,10 +694,11 @@ export class FjordSim {
       }
     }
     if (this.harvestingRig) {
-      const rate = (this.deltaT / 55) * 6.5;
+      const mult = this.harvestingRig.aligned ? 2.0 : 1.0;
+      const rate = (this.deltaT / 55) * 6.5 * mult;
       this.energy = Math.min(this.maxEnergy, this.energy + rate * dt);
       this.score += rate * 0.9 * dt;
-      p.heat = Math.min(100, p.heat + (this.deltaT * 0.08) * dt);
+      p.heat = Math.min(100, p.heat + (this.deltaT * 0.08 * mult) * dt);
     }
 
     // Passive score from colonized vents & colony size
