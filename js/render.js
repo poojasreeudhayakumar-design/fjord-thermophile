@@ -372,6 +372,49 @@ export function renderFjord(ctx, sim) {
   }
 
   // 10. Glacial ice floes near surface
+  // 9c. Larger moving calving icebergs (dangerous route blockages)
+  for (const b of sim.bergs || []) {
+    const bob = Math.sin(t * 1.1 + b.phase) * 3;
+    const bx = b.x;
+    const by = b.y + bob;
+    const hw = b.w * 0.5;
+
+    ctx.save();
+    ctx.translate(bx, by);
+
+    // Towering snow-white peak above the water
+    ctx.fillStyle = "#dff5ff";
+    ctx.strokeStyle = "#88c9e8";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.85, 2);
+    ctx.lineTo(-hw * 0.45, -b.aboveH * 0.72);
+    ctx.lineTo(-hw * 0.08, -b.aboveH);
+    ctx.lineTo(hw * 0.36, -b.aboveH * 0.65);
+    ctx.lineTo(hw * 0.88, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Deep submerged glacial keel blocking underwater routes
+    const keelGrad = ctx.createLinearGradient(0, 0, 0, b.keelH);
+    keelGrad.addColorStop(0, "rgba(155, 226, 252, 0.82)");
+    keelGrad.addColorStop(0.55, "rgba(62, 148, 192, 0.8)");
+    keelGrad.addColorStop(1, "rgba(22, 74, 112, 0.88)");
+    ctx.fillStyle = keelGrad;
+    ctx.strokeStyle = "rgba(140, 224, 255, 0.65)";
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.85, 0);
+    ctx.lineTo(hw * 0.88, 0);
+    ctx.lineTo(hw * 0.68, b.keelH * 0.62);
+    ctx.lineTo(hw * 0.12, b.keelH);
+    ctx.lineTo(-hw * 0.52, b.keelH * 0.78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
   for (const f of sim.ice) {
     const scale = 1 - f.melt * 0.45;
     const iw = f.w * scale;

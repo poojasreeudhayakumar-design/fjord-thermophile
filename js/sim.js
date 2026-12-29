@@ -55,6 +55,7 @@ export class FjordSim {
     this.embers = [];
     this.doors = [];
     this.obstacles = [];
+    this.bergs = [];
     this.ice = [];
     this.nutrients = [];
     this.cells = [];
@@ -211,6 +212,21 @@ export class FjordSim {
 
     // Submerged glacier pillars forming narrow channels (populated in Level 2+)
     this.obstacles = [];
+
+    // Larger moving calving icebergs creating dangerous route blockages
+    this.bergs = [];
+    const bergCount = this.level >= 2 ? 3 : 2;
+    for (let i = 0; i < bergCount; i++) {
+      this.bergs.push({
+        x: ((i + 0.5) / bergCount) * this.width,
+        y: this.surfaceY,
+        w: 84 + Math.random() * 34,
+        aboveH: 38 + Math.random() * 24,
+        keelH: 115 + Math.random() * 65,
+        vx: (i % 2 === 0 ? 1 : -1) * (28 + this.level * 10),
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
 
     // Drifting glacial ice floes
     this.ice = [];
@@ -784,6 +800,21 @@ export class FjordSim {
       }
     }
 
+    // Update moving calving icebergs
+    for (const b of this.bergs) {
+      b.phase += dt * 0.9;
+      b.x += b.vx * dt;
+      const minX = 110;
+      const maxX = this.width - 110;
+      if (b.x < minX) {
+        b.x = minX;
+        b.vx = Math.abs(b.vx);
+      } else if (b.x > maxX) {
+        b.x = maxX;
+        b.vx = -Math.abs(b.vx);
+      }
+    }
+
     // Update ice floes
     const current = this.season.current;
     for (let i = this.ice.length - 1; i >= 0; i--) {
@@ -913,6 +944,30 @@ export class FjordSim {
     p.y += p.vy * dt;
     p.x = this.clamp(p.x, 26, this.width - 26);
     p.y = this.clamp(p.y, this.surfaceY + 18, this.floorY - 16);
+
+    // Collision & chill with moving calving icebergs (dangerous route blockages)
+    for (const b of this.bergs) {
+      const halfW = b.w * 0.44 + p.radius;
+      const top = b.y - 6;
+      const bot = b.y + b.keelH + p.radius;
+      if (p.x > b.x - halfW && p.x < b.x + halfW && p.y > top && p.y < bot) {
+        const pushLeft = Math.abs(p.x - (b.x - halfW));
+        const pushRight = Math.abs(b.x + halfW - p.x);
+        const pushBot = Math.abs(bot - p.y);
+        const m = Math.min(pushLeft, pushRight, pushBot);
+        if (m === pushLeft) {
+          p.x = b.x - halfW;
+          p.vx = Math.min(b.vx - 40, p.vx);
+        } else if (m === pushRight) {
+          p.x = b.x + halfW;
+          p.vx = Math.max(b.vx + 40, p.vx);
+        } else {
+          p.y = bot;
+          p.vy = Math.max(35, p.vy);
+        }
+        p.heat = Math.max(0, p.heat - 18 * dt);
+      }
+    }
 
     // Smooth collision with narrow glacier channel walls
     for (const o of this.obstacles) {
