@@ -40,6 +40,8 @@ export class FjordSim {
     this.batteryA = 100;
     this.batteryB = 100;
     this.dashing = false;
+    this.dashCooldown = 0;
+    this.dashActiveTimer = 0;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -118,6 +120,8 @@ export class FjordSim {
     this.batteryA = 100;
     this.batteryB = 100;
     this.dashing = false;
+    this.dashCooldown = 0;
+    this.dashActiveTimer = 0;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -356,6 +360,45 @@ export class FjordSim {
     }
 
     return temp;
+  }
+
+  triggerDash() {
+    if (this.mode !== "playing") return false;
+    if (this.dashCooldown > 0) return false;
+    if (this.batteryA < 15 || this.batteryB < 15) {
+      this.showToast("Low battery — recharge near a heat gradient");
+      return false;
+    }
+
+    const p = this.player;
+    let dx = 0;
+    let dy = 0;
+    if (this.input.left) dx -= 1;
+    if (this.input.right) dx += 1;
+    if (this.input.up) dy -= 1;
+    if (this.input.down) dy += 1;
+
+    if (dx === 0 && dy === 0) {
+      if (this.input.pointerActive) {
+        dx = this.input.pointerX - p.x;
+        dy = this.input.pointerY - p.y;
+      } else {
+        dx = Math.cos(p.angle);
+        dy = Math.sin(p.angle);
+      }
+    }
+
+    const len = Math.hypot(dx, dy) || 1;
+    p.vx += (dx / len) * 420;
+    p.vy += (dy / len) * 420;
+
+    // Instant battery consumption + cooldown
+    this.batteryA = Math.max(0, this.batteryA - 18);
+    this.batteryB = Math.max(0, this.batteryB - 15);
+    this.dashActiveTimer = 0.25;
+    this.dashCooldown = 1.1;
+    this.audio?.playTone(220, 95, 0.22, 0.06, "sawtooth");
+    return true;
   }
 
   triggerPulse(x = this.player.x, y = this.player.y) {
@@ -750,11 +793,13 @@ export class FjordSim {
       return;
     }
 
-    // Player movement (snappy keyboard & mouse response + Shift high-speed dash)
+    // Player movement (snappy keyboard & mouse response + Shift/K high-speed dash & cooldown)
     const p = this.player;
     p.pulseCooldown = Math.max(0, p.pulseCooldown - dt);
-    const wantsDash = this.input.dash && this.batteryA > 2 && this.batteryB > 2;
-    this.dashing = wantsDash && (this.input.up || this.input.down || this.input.left || this.input.right || this.input.pointerActive);
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.dashActiveTimer = Math.max(0, this.dashActiveTimer - dt);
+    const wantsDash = this.dashActiveTimer > 0 || (this.input.dash && this.batteryA > 2 && this.batteryB > 2);
+    this.dashing = wantsDash && (this.dashActiveTimer > 0 || this.input.up || this.input.down || this.input.left || this.input.right || this.input.pointerActive);
     const accel = this.dashing ? 1480 : 760;
 
     if (this.dashing) {
@@ -848,6 +893,8 @@ export class FjordSim {
     this.batteryA = 100;
     this.batteryB = 100;
     this.dashing = false;
+    this.dashCooldown = 0;
+    this.dashActiveTimer = 0;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;

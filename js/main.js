@@ -140,6 +140,9 @@ window.addEventListener("keydown", (e) => {
     audio.unlock();
     if (sim.mode === "menu") startGame();
     else sim.triggerPulse();
+  } else if (k === "shift" || k === "k") {
+    audio.unlock();
+    sim.triggerDash();
   } else if (k === "1") {
     audio.unlock();
     sim.seedNearestVent();
