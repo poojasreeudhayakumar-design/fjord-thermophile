@@ -334,59 +334,166 @@ export function renderFjord(ctx, sim) {
     ctx.fill();
   }
 
-  // 14. Player Pioneer cell
+  // 14. Player: Small engineer operating a thermophile rig
   const p = sim.player;
   if (p) {
-    // Trail
+    const speed = Math.hypot(p.vx, p.vy);
+    const hot = p.heat > 35;
+    const facing = p.vx < -10 ? -1 : p.vx > 10 ? 1 : Math.cos(p.angle) >= 0 ? 1 : -1;
+    const tilt = Math.max(-0.35, Math.min(0.35, (p.vy / 260) * facing));
+    const bob = Math.sin(t * 3.2) * 2.5;
+    const thrust = Math.min(1, speed / 150);
+
+    // Subtle wake trail behind rig
     for (let i = 0; i < p.trail.length; i++) {
       const pt = p.trail[i];
-      const a = (1 - i / p.trail.length) * 0.25;
-      ctx.fillStyle = `rgba(255, 209, 102, ${a})`;
+      const a = (1 - i / p.trail.length) * 0.22;
+      ctx.fillStyle = hot ? `rgba(255, 209, 102, ${a})` : `rgba(120, 224, 255, ${a})`;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, p.radius * (1 - i / p.trail.length) * 0.75, 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y, (1 - i / p.trail.length) * 5.5 + 1.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.angle);
+    ctx.translate(p.x, p.y + bob);
+    ctx.scale(facing, 1);
+    ctx.rotate(tilt);
 
-    // Flagellum wiggle
-    ctx.strokeStyle = "rgba(255, 209, 102, 0.75)";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(-p.radius + 2, 0);
-    for (let s = 1; s <= 12; s++) {
-      const fx = -p.radius - s * 2.4;
-      const fy = Math.sin(t * 14 - s * 0.6) * (2 + s * 0.35);
-      ctx.lineTo(fx, fy);
-    }
-    ctx.stroke();
-
-    // Halo
-    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, p.radius * 2.6);
-    const hot = p.heat > 35;
-    halo.addColorStop(0, hot ? "rgba(255, 238, 175, 0.75)" : "rgba(120, 224, 255, 0.65)");
-    halo.addColorStop(0.5, hot ? "rgba(255, 126, 71, 0.32)" : "rgba(80, 180, 255, 0.26)");
+    // Warm thermal aura around the rig
+    const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 42);
+    halo.addColorStop(0, hot ? "rgba(255, 214, 120, 0.36)" : "rgba(110, 215, 255, 0.28)");
+    halo.addColorStop(0.55, hot ? "rgba(255, 126, 71, 0.16)" : "rgba(70, 175, 240, 0.14)");
     halo.addColorStop(1, "rgba(255, 126, 71, 0)");
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(0, 0, p.radius * 2.6, 0, Math.PI * 2);
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cell membrane
-    ctx.fillStyle = hot ? "#fff0be" : "#bdf0ff";
-    ctx.strokeStyle = hot ? "#ff7e47" : "#4ec8ff";
+    // Forward headlamp beam
+    const beam = ctx.createLinearGradient(16, -2, 118, 6);
+    beam.addColorStop(0, "rgba(255, 245, 200, 0.28)");
+    beam.addColorStop(1, "rgba(255, 245, 200, 0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(16, -6);
+    ctx.lineTo(118, -28);
+    ctx.lineTo(118, 30);
+    ctx.lineTo(16, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rear thruster plume (animated)
+    const plumeLen = 10 + thrust * 16 + Math.sin(t * 28) * 3;
+    const plumeGrad = ctx.createLinearGradient(-20, 4, -20 - plumeLen, 4);
+    plumeGrad.addColorStop(0, hot ? "rgba(255, 232, 145, 0.92)" : "rgba(165, 235, 255, 0.9)");
+    plumeGrad.addColorStop(1, "rgba(255, 126, 71, 0)");
+    ctx.fillStyle = plumeGrad;
+    ctx.beginPath();
+    ctx.moveTo(-18, 0);
+    ctx.lineTo(-20 - plumeLen, 4);
+    ctx.lineTo(-18, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Spinning propeller blade
+    const propH = 5 + Math.abs(Math.sin(t * (14 + thrust * 18))) * 6;
+    ctx.fillStyle = "#8aa5b8";
+    ctx.fillRect(-22, 4 - propH * 0.5, 3, propH);
+
+    // Lower stabilizer skid & collector arm
+    ctx.strokeStyle = "#4d6478";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 0, p.radius * 1.15, p.radius * 0.9, 0, 0, Math.PI * 2);
+    ctx.moveTo(-12, 13);
+    ctx.lineTo(12, 13);
+    ctx.moveTo(-7, 9);
+    ctx.lineTo(-7, 13);
+    ctx.moveTo(7, 9);
+    ctx.lineTo(7, 13);
+    ctx.stroke();
+
+    // Small articulated front collector claw
+    const armWave = Math.sin(t * 4) * 2;
+    ctx.strokeStyle = "#b8c9d6";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(14, 7);
+    ctx.lineTo(22, 9 + armWave * 0.5);
+    ctx.lineTo(26, 5 + armWave);
+    ctx.stroke();
+
+    // Rear thermal tank / boiler coil
+    ctx.fillStyle = hot ? "#ff7e47" : "#4ec8ff";
+    ctx.strokeStyle = "#263847";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-20, -6, 9, 13, 4);
     ctx.fill();
     ctx.stroke();
 
-    // Nucleus
-    ctx.fillStyle = hot ? "#ff6b35" : "#2598d8";
+    // Rig main hull (compact Nordic yellow-amber chassis)
+    ctx.fillStyle = "#d99b38";
+    ctx.strokeStyle = "#2b3d4f";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(2, 0, p.radius * 0.42, 0, Math.PI * 2);
+    ctx.roundRect(-14, -4, 30, 15, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hull highlight stripe
+    ctx.fillStyle = "rgba(255, 240, 190, 0.45)";
+    ctx.fillRect(-10, -2, 22, 3);
+
+    // Glass dome cockpit
+    const domeGrad = ctx.createRadialGradient(2, -10, 2, 2, -6, 13);
+    domeGrad.addColorStop(0, "rgba(215, 248, 255, 0.72)");
+    domeGrad.addColorStop(0.7, "rgba(95, 190, 225, 0.35)");
+    domeGrad.addColorStop(1, "rgba(45, 110, 150, 0.55)");
+    ctx.fillStyle = domeGrad;
+    ctx.strokeStyle = "#9ad8ee";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(2, -5, 11.5, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Tiny bundled-up engineer inside the cockpit
+    // Parka torso
+    ctx.fillStyle = "#e05a3a";
+    ctx.beginPath();
+    ctx.roundRect(-2, -10, 8, 7, 2.5);
+    ctx.fill();
+    // Helmet / head
+    ctx.fillStyle = "#f4e9d8";
+    ctx.beginPath();
+    ctx.arc(2, -12, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Glowing visor
+    ctx.fillStyle = "#67e8ff";
+    ctx.beginPath();
+    ctx.roundRect(2.2, -13.3, 3.6, 2.3, 1);
+    ctx.fill();
+    // Tiny hand on control lever
+    ctx.strokeStyle = "#2b3d4f";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(8, -4);
+    ctx.lineTo(10, -8 + Math.sin(t * 5) * 1.2);
+    ctx.stroke();
+
+    // Top antenna beacon
+    ctx.strokeStyle = "#9bb3c4";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-8, -4);
+    ctx.lineTo(-10, -15);
+    ctx.stroke();
+
+    const blink = 0.5 + 0.5 * Math.sin(t * 6);
+    ctx.fillStyle = `rgba(255, 209, 102, ${0.4 + blink * 0.6})`;
+    ctx.beginPath();
+    ctx.arc(-10, -16, 2.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
