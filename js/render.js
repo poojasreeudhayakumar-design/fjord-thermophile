@@ -9,39 +9,105 @@ export function renderFjord(ctx, sim) {
 
   ctx.clearRect(0, 0, w, h);
 
-  // 1. Arctic sky + subtle aurora band
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, surf + 20);
-  skyGrad.addColorStop(0, "#050d1a");
-  skyGrad.addColorStop(0.6, "#0b2238");
-  skyGrad.addColorStop(1, "#123b56");
+  // 1. Cold Arctic sky with twilight gradient, stars, moon halo & aurora
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, surf + 16);
+  skyGrad.addColorStop(0, "#040a16");
+  skyGrad.addColorStop(0.35, "#0a1d33");
+  skyGrad.addColorStop(0.72, "#153652");
+  skyGrad.addColorStop(1, "#2a5574");
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, w, surf + 20);
+  ctx.fillRect(0, 0, w, surf + 16);
 
-  // Aurora ribbons
+  // Twinkling stars
+  for (let i = 0; i < 42; i++) {
+    const sx = (i * 197.3) % w;
+    const sy = ((i * 73.1) % (surf * 0.62)) + 6;
+    const twinkle = 0.35 + 0.65 * Math.sin(t * (1.2 + (i % 5) * 0.3) + i * 2.1);
+    const sr = i % 7 === 0 ? 1.8 : 1.0;
+    ctx.fillStyle = `rgba(220, 240, 255, ${twinkle * 0.7})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Pale Arctic moon & cold atmospheric halo
+  const moonX = w * 0.74;
+  const moonY = surf * 0.34;
+  const moonHalo = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, surf * 0.65);
+  moonHalo.addColorStop(0, "rgba(215, 242, 255, 0.42)");
+  moonHalo.addColorStop(0.25, "rgba(130, 205, 240, 0.16)");
+  moonHalo.addColorStop(1, "rgba(90, 165, 210, 0)");
+  ctx.fillStyle = moonHalo;
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, surf * 0.65, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#e6f6ff";
+  ctx.beginPath();
+  ctx.arc(moonX, moonY, Math.max(10, surf * 0.085), 0, Math.PI * 2);
+  ctx.fill();
+
+  // Aurora borealis ribbons
   ctx.save();
   ctx.globalCompositeOperation = "screen";
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     const grad = ctx.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, "rgba(56, 228, 174, 0)");
-    grad.addColorStop(0.35 + i * 0.12, i === 0 ? "rgba(56, 228, 174, 0.22)" : "rgba(103, 212, 255, 0.18)");
-    grad.addColorStop(0.7, "rgba(56, 228, 174, 0.08)");
+    grad.addColorStop(0.28 + i * 0.14, i === 1 ? "rgba(103, 212, 255, 0.24)" : "rgba(56, 228, 174, 0.24)");
+    grad.addColorStop(0.68, "rgba(140, 225, 255, 0.12)");
     grad.addColorStop(1, "rgba(56, 228, 174, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(0, surf * 0.85);
-    for (let x = 0; x <= w; x += 40) {
-      const wave = Math.sin(x * 0.008 + t * (0.4 + i * 0.25) + i) * 14;
-      ctx.lineTo(x, surf * (0.28 + i * 0.18) + wave);
+    ctx.moveTo(0, surf * 0.68);
+    for (let x = 0; x <= w; x += 36) {
+      const wave = Math.sin(x * 0.007 + t * (0.35 + i * 0.18) + i * 1.4) * 16;
+      ctx.lineTo(x, surf * (0.18 + i * 0.12) + wave);
     }
-    ctx.lineTo(w, surf + 6);
-    ctx.lineTo(0, surf + 6);
+    ctx.lineTo(w, surf * 0.72);
+    ctx.lineTo(0, surf * 0.72);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 
+  // Distant snowy mountain range (layer 1 - atmospheric blue)
+  drawMountainRange(ctx, w, surf, 0.26, 0.14, "#1a3c58", "#7db1d1", 1.2, 0.85);
+
+  // Midground jagged peaks with snow caps (layer 2)
+  drawMountainRange(ctx, w, surf, 0.18, 0.24, "#122b42", "#cde7f5", 2.7, 0.65);
+
+  // Cascading glaciers pouring between the mountains into the fjord
+  drawGlacier(ctx, w * 0.24, surf, Math.min(180, w * 0.16), surf * 0.62);
+  drawGlacier(ctx, w * 0.78, surf, Math.min(200, w * 0.18), surf * 0.66);
+
+  // Central distant water channel disappearing into the fjord mist
+  const chGrad = ctx.createLinearGradient(w * 0.5, surf * 0.55, w * 0.5, surf + 4);
+  chGrad.addColorStop(0, "rgba(180, 225, 245, 0.48)");
+  chGrad.addColorStop(0.5, "rgba(42, 108, 148, 0.78)");
+  chGrad.addColorStop(1, "rgba(14, 54, 82, 0.92)");
+  ctx.fillStyle = chGrad;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.46, surf * 0.56);
+  ctx.quadraticCurveTo(w * 0.51, surf * 0.72, w * 0.34, surf + 2);
+  ctx.lineTo(w * 0.66, surf + 2);
+  ctx.quadraticCurveTo(w * 0.52, surf * 0.74, w * 0.53, surf * 0.56);
+  ctx.closePath();
+  ctx.fill();
+
+  // Foreground steep fjord headlands with snow ridges
+  drawHeadland(ctx, 0, surf, Math.min(240, w * 0.22), surf * 0.82, true);
+  drawHeadland(ctx, w, surf, Math.min(240, w * 0.22), surf * 0.84, false);
+
+  // Cold mist drifting along the fjord horizon / water channels
+  const mistGrad = ctx.createLinearGradient(0, surf - 36, 0, surf + 8);
+  mistGrad.addColorStop(0, "rgba(175, 220, 245, 0)");
+  mistGrad.addColorStop(0.65, "rgba(175, 220, 245, 0.22)");
+  mistGrad.addColorStop(1, "rgba(175, 220, 245, 0.08)");
+  ctx.fillStyle = mistGrad;
+  ctx.fillRect(0, surf - 36, w, 44);
+
   // Falling snow above surface
-  ctx.fillStyle = "rgba(220, 244, 255, 0.72)";
+  ctx.fillStyle = "rgba(228, 246, 255, 0.82)";
   for (const s of sim.snow) {
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -340,6 +406,105 @@ function drawCliff(ctx, edgeX, topY, botY, maxDepth, isLeft) {
     ctx.lineTo(x, y);
   }
   ctx.lineTo(edgeX, botY);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawMountainRange(ctx, w, surf, baseTopRatio, ampRatio, rockColor, snowColor, seed, alpha) {
+  const baseTop = surf * baseTopRatio;
+  const amp = surf * ampRatio;
+  const steps = 18;
+  const pts = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const x = (i / steps) * w;
+    // Dip in the middle to frame the fjord channel
+    const centerDip = Math.exp(-Math.pow((x / w - 0.5) / 0.22, 2)) * surf * 0.34;
+    const peak =
+      Math.abs(Math.sin(i * 1.15 + seed)) * amp +
+      Math.abs(Math.cos(i * 2.3 + seed * 1.7)) * amp * 0.45;
+    const y = Math.min(surf - 8, baseTop + centerDip + (amp - peak) * 0.72);
+    pts.push({ x, y });
+  }
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = rockColor;
+  ctx.beginPath();
+  ctx.moveTo(0, surf + 4);
+  for (const pt of pts) ctx.lineTo(pt.x, pt.y);
+  ctx.lineTo(w, surf + 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Snow caps on upper ridges
+  ctx.fillStyle = snowColor;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i];
+    const pl = pts[i - 1];
+    const pr = pts[i + 1];
+    if (p.y < pl.y && p.y < pr.y) {
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo((p.x + pl.x) * 0.5, (p.y + pl.y) * 0.5 + 8);
+      ctx.lineTo(p.x + 2, p.y + 18);
+      ctx.lineTo((p.x + pr.x) * 0.5, (p.y + pr.y) * 0.5 + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawGlacier(ctx, centerX, surf, width, height) {
+  const topY = surf - height;
+  const g = ctx.createLinearGradient(centerX, topY, centerX, surf);
+  g.addColorStop(0, "#e6f7ff");
+  g.addColorStop(0.55, "#9fd9f2");
+  g.addColorStop(1, "#4d9ec7");
+
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(centerX - width * 0.24, topY);
+  ctx.lineTo(centerX + width * 0.22, topY + 6);
+  ctx.lineTo(centerX + width * 0.52, surf + 2);
+  ctx.lineTo(centerX - width * 0.48, surf + 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle crevasse lines
+  ctx.strokeStyle = "rgba(38, 102, 140, 0.35)";
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    const y = topY + (i + 1) * (height * 0.2);
+    ctx.beginPath();
+    ctx.moveTo(centerX - width * 0.22 + i * 2, y);
+    ctx.lineTo(centerX + width * 0.16 - i * 3, y + 6);
+    ctx.stroke();
+  }
+}
+
+function drawHeadland(ctx, edgeX, surf, width, height, isLeft) {
+  const dir = isLeft ? 1 : -1;
+  ctx.fillStyle = "#0b1e30";
+  ctx.beginPath();
+  ctx.moveTo(edgeX, surf + 4);
+  ctx.lineTo(edgeX, surf - height);
+  ctx.lineTo(edgeX + dir * width * 0.35, surf - height * 0.72);
+  ctx.lineTo(edgeX + dir * width * 0.68, surf - height * 0.38);
+  ctx.lineTo(edgeX + dir * width, surf + 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bright snow blanket along upper slope
+  ctx.fillStyle = "rgba(215, 240, 255, 0.85)";
+  ctx.beginPath();
+  ctx.moveTo(edgeX, surf - height);
+  ctx.lineTo(edgeX + dir * width * 0.35, surf - height * 0.72);
+  ctx.lineTo(edgeX + dir * width * 0.68, surf - height * 0.38);
+  ctx.lineTo(edgeX + dir * width * 0.56, surf - height * 0.32);
+  ctx.lineTo(edgeX + dir * width * 0.28, surf - height * 0.6);
+  ctx.lineTo(edgeX, surf - height * 0.82);
   ctx.closePath();
   ctx.fill();
 }

@@ -63,7 +63,7 @@ export class FjordSim {
     const oldH = this.height || height;
     this.width = width;
     this.height = height;
-    this.surfaceY = Math.max(58, Math.min(92, height * 0.11));
+    this.surfaceY = Math.max(130, Math.min(220, height * 0.25));
     this.floorY = height - Math.max(38, height * 0.07);
 
     const sx = width / oldW;
@@ -94,7 +94,7 @@ export class FjordSim {
     this.toastText = "";
     this.toastTimer = 0;
 
-    this.surfaceY = Math.max(58, Math.min(92, this.height * 0.11));
+    this.surfaceY = Math.max(130, Math.min(220, this.height * 0.25));
     this.floorY = this.height - Math.max(38, this.height * 0.07);
 
     // Pioneer player cell
