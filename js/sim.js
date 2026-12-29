@@ -1,0 +1,692 @@
+// Core 2D simulation for Fjord Thermophile
+
+export const COSTS = {
+  pulseHeat: 6,
+  seed: 18,
+  spawn: 12,
+  surge: 22,
+};
+
+const SEASONS = [
+  { name: "CALM TIDE", ambient: 24, iceRate: 0.45, current: 0.0 },
+  { name: "GLACIAL DRIFT", ambient: 12, iceRate: 0.9, current: 18 },
+  { name: "GEOTHERMAL SURGE", ambient: 34, iceRate: 0.35, current: -8 },
+  { name: "ARCTIC SNAP", ambient: 4, iceRate: 1.25, current: 24 },
+  { name: "FJORD EQUINOX", ambient: 28, iceRate: 0.65, current: -12 },
+];
+
+const SEASON_DURATION = 26; // seconds
+
+export class FjordSim {
+  constructor(width, height, audio) {
+    this.width = width;
+    this.height = height;
+    this.audio = audio;
+    this.mode = "menu"; // "menu" | "playing" | "paused" | "gameover"
+    this.time = 0;
+    this.seasonIndex = 0;
+    this.seasonTimer = 0;
+    this.seasonsEndured = 1;
+    this.score = 0;
+    this.peakColony = 1;
+    this.energy = 50;
+    this.maxEnergy = 100;
+    this.toastText = "";
+    this.toastTimer = 0;
+
+    this.surfaceY = 78;
+    this.floorY = height - 46;
+
+    this.player = null;
+    this.vents = [];
+    this.ice = [];
+    this.nutrients = [];
+    this.cells = [];
+    this.pulses = [];
+    this.bubbles = [];
+    this.snow = [];
+    this.input = {
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+      pointerActive: false,
+      pointerX: width * 0.5,
+      pointerY: height * 0.5,
+    };
+
+    this.reset(false);
+  }
+
+  resize(width, height) {
+    const oldW = this.width || width;
+    const oldH = this.height || height;
+    this.width = width;
+    this.height = height;
+    this.surfaceY = Math.max(58, Math.min(92, height * 0.11));
+    this.floorY = height - Math.max(38, height * 0.07);
+
+    const sx = width / oldW;
+    const sy = height / oldH;
+
+    for (const v of this.vents) {
+      v.x = this.clamp(v.x * sx, 90, width - 90);
+      v.y = this.floorY;
+    }
+    for (const c of this.cells) {
+      c.x = this.clamp(c.x * sx, 30, width - 30);
+      c.y = this.clamp(c.y * sy, this.surfaceY + 18, this.floorY - 12);
+    }
+    if (this.player) {
+      this.player.x = this.clamp(this.player.x * sx, 40, width - 40);
+      this.player.y = this.clamp(this.player.y * sy, this.surfaceY + 20, this.floorY - 16);
+    }
+  }
+
+  reset(startPlaying = true) {
+    this.time = 0;
+    this.seasonIndex = 0;
+    this.seasonTimer = 0;
+    this.seasonsEndured = 1;
+    this.score = 0;
+    this.peakColony = 1;
+    this.energy = 52;
+    this.toastText = "";
+    this.toastTimer = 0;
+
+    this.surfaceY = Math.max(58, Math.min(92, this.height * 0.11));
+    this.floorY = this.height - Math.max(38, this.height * 0.07);
+
+    // Pioneer player cell
+    this.player = {
+      x: this.width * 0.5,
+      y: this.height * 0.58,
+      vx: 0,
+      vy: 0,
+      radius: 13,
+      heat: 82,
+      angle: -Math.PI / 2,
+      pulseCooldown: 0,
+      trail: [],
+    };
+
+    // Hydrothermal vents along the fjord floor
+    this.vents = [];
+    const ventCount = Math.max(4, Math.min(7, Math.floor(this.width / 230)));
+    for (let i = 0; i < ventCount; i++) {
+      const t = (i + 0.5) / ventCount;
+      const jitter = (Math.random() - 0.5) * 48;
+      this.vents.push({
+        x: this.clamp(t * this.width + jitter, 95, this.width - 95),
+        y: this.floorY,
+        width: 24 + Math.random() * 18,
+        height: 28 + Math.random() * 34,
+        baseHeat: 76 + Math.random() * 26,
+        heat: 84,
+        phase: Math.random() * Math.PI * 2,
+        colonized: i === Math.floor(ventCount / 2),
+        surgeTimer: 0,
+        emitTimer: 0,
+      });
+    }
+
+    // Drifting glacial ice floes
+    this.ice = [];
+    for (let i = 0; i < 4; i++) {
+      this.spawnIce(Math.random() * this.width);
+    }
+
+    // Drifting mineral nutrients
+    this.nutrients = [];
+    for (let i = 0; i < 24; i++) {
+      this.spawnNutrient();
+    }
+
+    // Companion thermophile cells
+    this.cells = [];
+    for (let i = 0; i < 7; i++) {
+      this.spawnCell(
+        this.player.x + (Math.random() - 0.5) * 140,
+        this.player.y + (Math.random() - 0.5) * 90
+      );
+    }
+
+    this.pulses = [];
+
+    // Ambient bubbles & surface snow
+    this.bubbles = [];
+    for (let i = 0; i < 28; i++) {
+      this.bubbles.push({
+        x: Math.random() * this.width,
+        y: this.surfaceY + Math.random() * (this.floorY - this.surfaceY),
+        r: 1.5 + Math.random() * 3.5,
+        speed: 14 + Math.random() * 26,
+        wobble: Math.random() * Math.PI * 2,
+      });
+    }
+
+    this.snow = [];
+    for (let i = 0; i < 28; i++) {
+      this.snow.push({
+        x: Math.random() * this.width,
+        y: Math.random() * this.surfaceY,
+        r: 1 + Math.random() * 2,
+        speed: 8 + Math.random() * 14,
+      });
+    }
+
+    if (startPlaying) {
+      this.mode = "playing";
+      this.showToast("Stay near warm vents & gather minerals");
+    }
+  }
+
+  get season() {
+    return SEASONS[this.seasonIndex % SEASONS.length];
+  }
+
+  showToast(text, duration = 2.4) {
+    this.toastText = text;
+    this.toastTimer = duration;
+  }
+
+  clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  spawnIce(x = null) {
+    const fromSide = Math.random() < 0.5 ? -60 : this.width + 60;
+    const posX = x !== null ? x : fromSide;
+    const w = 52 + Math.random() * 68;
+    const h = 24 + Math.random() * 26;
+    this.ice.push({
+      x: posX,
+      y: this.surfaceY + Math.random() * 18,
+      w,
+      h,
+      vx: (Math.random() - 0.5) * 20 + (posX < 0 ? 18 : posX > this.width ? -18 : 0),
+      depthOffset: Math.random() * 48,
+      cold: 42 + Math.random() * 24,
+      melt: 0,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  spawnNutrient(x = null, y = null, fromVent = false) {
+    this.nutrients.push({
+      x: x !== null ? x : 50 + Math.random() * (this.width - 100),
+      y: y !== null ? y : this.surfaceY + 40 + Math.random() * (this.floorY - this.surfaceY - 80),
+      vx: (Math.random() - 0.5) * 16,
+      vy: fromVent ? -(28 + Math.random() * 34) : (Math.random() - 0.5) * 12,
+      r: 3.5 + Math.random() * 2.5,
+      value: fromVent ? 4.5 : 3.2,
+      life: fromVent ? 16 : 28,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  spawnCell(x, y) {
+    if (this.cells.length >= 65) return;
+    this.cells.push({
+      x: this.clamp(x, 40, this.width - 40),
+      y: this.clamp(y, this.surfaceY + 20, this.floorY - 14),
+      vx: (Math.random() - 0.5) * 35,
+      vy: (Math.random() - 0.5) * 35,
+      radius: 4.5 + Math.random() * 2.2,
+      heat: 68 + Math.random() * 20,
+      energy: 0.4 + Math.random() * 0.4,
+      phase: Math.random() * Math.PI * 2,
+      hue: 22 + Math.random() * 32,
+    });
+  }
+
+  // Approximate local water temperature in °C at (x, y)
+  sampleTemperature(x, y) {
+    const seasonAmbient = this.season.ambient;
+    const depthRatio = this.clamp((y - this.surfaceY) / Math.max(1, this.floorY - this.surfaceY), 0, 1);
+    let temp = seasonAmbient - (1 - depthRatio) * 6;
+
+    // Hydrothermal vent plumes
+    for (const v of this.vents) {
+      const dx = x - v.x;
+      const dy = v.y - y; // positive above vent
+      if (dy > -24 && dy < 420) {
+        const spread = 56 + Math.max(0, dy) * 0.46;
+        const horiz = Math.exp(-(dx * dx) / (2 * spread * spread));
+        const vert = dy >= 0 ? Math.exp(-dy / 260) : Math.exp((dy * dy) / -350);
+        const surgeBoost = v.surgeTimer > 0 ? 1.55 : 1.0;
+        const matBoost = v.colonized ? 1.15 : 1.0;
+        temp += v.heat * horiz * vert * surgeBoost * matBoost;
+      }
+    }
+
+    // Glacial ice cooling plumes
+    for (const f of this.ice) {
+      const dx = x - f.x;
+      const dy = y - (f.y + f.depthOffset);
+      if (dy > -20 && dy < 240) {
+        const spread = f.w * 0.8 + Math.max(0, dy) * 0.25;
+        const horiz = Math.exp(-(dx * dx) / (2 * spread * spread));
+        const vert = Math.exp(-Math.max(0, dy) / 150);
+        temp -= f.cold * (1 - f.melt * 0.65) * horiz * vert;
+      }
+    }
+
+    // Active thermal pulses
+    for (const p of this.pulses) {
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < p.radius + 40) {
+        const wave = Math.exp(-Math.pow(d - p.radius * 0.7, 2) / 1800);
+        temp += 48 * p.alpha * wave;
+      }
+    }
+
+    return temp;
+  }
+
+  triggerPulse(x = this.player.x, y = this.player.y) {
+    if (this.mode !== "playing") return false;
+    if (this.player.pulseCooldown > 0 || this.player.heat < 10) return false;
+
+    this.player.pulseCooldown = 0.55;
+    this.player.heat = Math.max(8, this.player.heat - COSTS.pulseHeat);
+    this.pulses.push({
+      x,
+      y,
+      radius: 14,
+      maxRadius: 195,
+      alpha: 1,
+    });
+
+    // Gently push/thaw nearby ice
+    for (const f of this.ice) {
+      const d = Math.hypot(f.x - x, f.y + f.depthOffset - y);
+      if (d < 210) {
+        f.melt = Math.min(1, f.melt + 0.32);
+      }
+    }
+
+    // Warm nearby cells
+    for (const c of this.cells) {
+      const d = Math.hypot(c.x - x, c.y - y);
+      if (d < 200) {
+        c.heat = Math.min(100, c.heat + 22);
+      }
+    }
+
+    this.audio?.pulse();
+    return true;
+  }
+
+  seedNearestVent() {
+    if (this.mode !== "playing") return false;
+    if (this.energy < COSTS.seed) {
+      this.showToast("Need 18 nutrients to seed a vent");
+      return false;
+    }
+
+    let best = null;
+    let bestD = Infinity;
+    for (const v of this.vents) {
+      if (v.colonized) continue;
+      const d = Math.hypot(v.x - this.player.x, v.y - this.player.y);
+      if (d < bestD) {
+        bestD = d;
+        best = v;
+      }
+    }
+    if (!best) {
+      this.showToast("All vents are already colonized!");
+      return false;
+    }
+
+    this.energy -= COSTS.seed;
+    best.colonized = true;
+    best.surgeTimer = 3.2;
+    this.score += 120;
+    for (let i = 0; i < 4; i++) {
+      this.spawnCell(best.x + (Math.random() - 0.5) * 40, best.y - 38 - Math.random() * 24);
+    }
+    this.showToast("Vent colonized! +120");
+    this.audio?.seed();
+    return true;
+  }
+
+  spawnSpores() {
+    if (this.mode !== "playing") return false;
+    if (this.energy < COSTS.spawn) {
+      this.showToast("Need 12 nutrients to spawn spores");
+      return false;
+    }
+
+    this.energy -= COSTS.spawn;
+    const count = 4;
+    for (let i = 0; i < count; i++) {
+      this.spawnCell(
+        this.player.x + (Math.random() - 0.5) * 44,
+        this.player.y + (Math.random() - 0.5) * 44
+      );
+    }
+    this.score += 25;
+    this.showToast("Spawned 4 thermophile spores");
+    this.audio?.spawn();
+    return true;
+  }
+
+  surgeNearestVent() {
+    if (this.mode !== "playing") return false;
+    if (this.energy < COSTS.surge) {
+      this.showToast("Need 22 nutrients for a vent surge");
+      return false;
+    }
+
+    let best = null;
+    let bestD = Infinity;
+    for (const v of this.vents) {
+      const d = Math.hypot(v.x - this.player.x, v.y - this.player.y);
+      if (d < bestD) {
+        bestD = d;
+        best = v;
+      }
+    }
+    if (!best) return false;
+
+    this.energy -= COSTS.surge;
+    best.surgeTimer = 7.5;
+    for (let i = 0; i < 8; i++) {
+      this.spawnNutrient(best.x + (Math.random() - 0.5) * 28, best.y - 26, true);
+    }
+    this.pulses.push({
+      x: best.x,
+      y: best.y - 22,
+      radius: 18,
+      maxRadius: 260,
+      alpha: 1,
+    });
+    this.score += 60;
+    this.showToast("Geothermal vent surging!");
+    this.audio?.surge();
+    return true;
+  }
+
+  update(dt) {
+    if (this.mode === "paused" || this.mode === "gameover") return;
+
+    this.time += dt;
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) this.toastText = "";
+    }
+
+    // Season progression
+    if (this.mode === "playing") {
+      this.seasonTimer += dt;
+      if (this.seasonTimer >= SEASON_DURATION) {
+        this.seasonTimer = 0;
+        this.seasonIndex = (this.seasonIndex + 1) % SEASONS.length;
+        this.seasonsEndured += 1;
+        this.score += 100;
+        this.showToast(`Tide Shift: ${this.season.name}`);
+      }
+    }
+
+    // Update vents
+    for (const v of this.vents) {
+      v.phase += dt * 1.4;
+      if (v.surgeTimer > 0) v.surgeTimer -= dt;
+      v.heat = v.baseHeat + Math.sin(v.phase) * 14 + (v.surgeTimer > 0 ? 34 : 0);
+
+      v.emitTimer -= dt;
+      const emitInterval = v.surgeTimer > 0 ? 0.55 : v.colonized ? 1.55 : 2.5;
+      if (v.emitTimer <= 0 && this.nutrients.length < 48) {
+        v.emitTimer = emitInterval;
+        this.spawnNutrient(v.x + (Math.random() - 0.5) * 24, v.y - v.height + 4, true);
+      }
+    }
+
+    // Update ice floes
+    const current = this.season.current;
+    for (let i = this.ice.length - 1; i >= 0; i--) {
+      const f = this.ice[i];
+      f.phase += dt * 1.1;
+      f.x += (f.vx + current * 0.55) * dt;
+      f.depthOffset = 10 + Math.sin(f.phase) * 6;
+      f.melt = Math.max(0, f.melt - dt * 0.04);
+
+      if (f.melt >= 0.99 || f.x < -180 || f.x > this.width + 180) {
+        this.ice.splice(i, 1);
+      }
+    }
+    const desiredIce = Math.round(3 + this.season.iceRate * 3);
+    if (this.ice.length < desiredIce && Math.random() < dt * this.season.iceRate * 0.7) {
+      this.spawnIce();
+    }
+
+    // Update thermal pulses
+    for (let i = this.pulses.length - 1; i >= 0; i--) {
+      const p = this.pulses[i];
+      p.radius += dt * 260;
+      p.alpha = this.clamp(1 - p.radius / p.maxRadius, 0, 1);
+      if (p.radius >= p.maxRadius) this.pulses.splice(i, 1);
+    }
+
+    // Update ambient bubbles & snow
+    for (const b of this.bubbles) {
+      b.wobble += dt * 2;
+      b.y -= b.speed * dt;
+      b.x += (Math.sin(b.wobble) * 12 + current * 0.25) * dt;
+      if (b.y < this.surfaceY + 4) {
+        b.y = this.floorY - Math.random() * 40;
+        b.x = Math.random() * this.width;
+      }
+    }
+    for (const s of this.snow) {
+      s.y += s.speed * dt;
+      s.x += (current * 0.8 + Math.sin(this.time + s.y * 0.1) * 10) * dt;
+      if (s.y > this.surfaceY) {
+        s.y = -4;
+        s.x = Math.random() * this.width;
+      }
+      if (s.x < 0) s.x += this.width;
+      if (s.x > this.width) s.x -= this.width;
+    }
+
+    // Update nutrients
+    for (let i = this.nutrients.length - 1; i >= 0; i--) {
+      const n = this.nutrients[i];
+      n.phase += dt * 2.5;
+      n.life -= dt;
+      n.x += (n.vx + current * 0.35 + Math.sin(n.phase) * 8) * dt;
+      n.y += n.vy * dt;
+      n.vx *= 0.99;
+      n.vy = n.vy * 0.985 + 2.2 * dt; // gently settle
+
+      if (n.x < 20) n.x = this.width - 20;
+      if (n.x > this.width - 20) n.x = 20;
+      if (n.y < this.surfaceY + 14) {
+        n.y = this.surfaceY + 14;
+        n.vy = Math.abs(n.vy) * 0.5;
+      }
+      if (n.y > this.floorY - 8) {
+        n.y = this.floorY - 8;
+        n.vy = -4;
+      }
+      if (n.life <= 0) this.nutrients.splice(i, 1);
+    }
+
+    // Keep player drifting gently in menu mode
+    if (this.mode === "menu") {
+      this.player.x = this.width * 0.5 + Math.sin(this.time * 0.45) * 110;
+      this.player.y = this.height * 0.58 + Math.cos(this.time * 0.6) * 32;
+      this.updateCells(dt, false);
+      return;
+    }
+
+    // Player movement
+    const p = this.player;
+    p.pulseCooldown = Math.max(0, p.pulseCooldown - dt);
+    const accel = 520;
+    let ax = 0;
+    let ay = 0;
+
+    if (this.input.left) ax -= 1;
+    if (this.input.right) ax += 1;
+    if (this.input.up) ay -= 1;
+    if (this.input.down) ay += 1;
+
+    if (ax !== 0 || ay !== 0) {
+      const len = Math.hypot(ax, ay);
+      p.vx += (ax / len) * accel * dt;
+      p.vy += (ay / len) * accel * dt;
+    } else if (this.input.pointerActive) {
+      const dx = this.input.pointerX - p.x;
+      const dy = this.input.pointerY - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8) {
+        const pull = Math.min(1, dist / 90);
+        p.vx += (dx / dist) * accel * pull * dt;
+        p.vy += (dy / dist) * accel * pull * dt;
+      }
+    }
+
+    // Water drag & subtle fjord current
+    p.vx += current * 0.25 * dt;
+    const drag = Math.pow(0.08, dt);
+    p.vx *= drag;
+    p.vy *= drag;
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.x = this.clamp(p.x, 26, this.width - 26);
+    p.y = this.clamp(p.y, this.surfaceY + 18, this.floorY - 16);
+
+    const speed = Math.hypot(p.vx, p.vy);
+    if (speed > 8) {
+      p.angle = Math.atan2(p.vy, p.vx);
+    }
+
+    p.trail.unshift({ x: p.x, y: p.y });
+    if (p.trail.length > 14) p.trail.pop();
+
+    // Player thermal balance
+    const localTemp = this.sampleTemperature(p.x, p.y);
+    const targetHeat = this.clamp(localTemp * 1.15, 0, 100);
+    p.heat += (targetHeat - p.heat) * dt * 0.42;
+
+    // Player nutrient collection
+    for (let i = this.nutrients.length - 1; i >= 0; i--) {
+      const n = this.nutrients[i];
+      const d = Math.hypot(n.x - p.x, n.y - p.y);
+      if (d < p.radius + n.r + 18) {
+        this.energy = Math.min(this.maxEnergy, this.energy + n.value);
+        this.score += 6;
+        p.heat = Math.min(100, p.heat + 2.5);
+        this.nutrients.splice(i, 1);
+        this.audio?.collect();
+      }
+    }
+
+    // Passive score from colonized vents & colony size
+    const colonizedCount = this.vents.filter((v) => v.colonized).length;
+    this.score += (colonizedCount * 1.8 + this.cells.length * 0.28) * dt;
+    this.peakColony = Math.max(this.peakColony, this.cells.length + 1);
+
+    this.updateCells(dt, true);
+
+    // Lose condition
+    if (p.heat <= 1.2) {
+      p.heat = 0;
+      this.mode = "gameover";
+      this.showToast("Your core froze out in the fjord", 3.5);
+    }
+  }
+
+  updateCells(dt, isPlaying) {
+    const p = this.player;
+    const current = this.season.current;
+
+    for (let i = this.cells.length - 1; i >= 0; i--) {
+      const c = this.cells[i];
+      c.phase += dt * 4.2;
+
+      // Seek player slightly + nearest warm vent
+      let tx = p.x;
+      let ty = p.y;
+      let bestScore = Infinity;
+
+      for (const v of this.vents) {
+        const d = Math.hypot(v.x - c.x, v.y - 70 - c.y);
+        const weight = v.colonized ? 0.72 : 1.0;
+        if (d * weight < bestScore) {
+          bestScore = d * weight;
+          tx = v.x + Math.sin(this.time + c.phase * 0.2) * 58;
+          ty = v.y - 75 - Math.abs(Math.cos(c.phase * 0.15)) * 75;
+        }
+      }
+
+      // If player is nearby, orbit gently
+      const dp = Math.hypot(p.x - c.x, p.y - c.y);
+      if (dp < 210) {
+        tx = p.x;
+        ty = p.y;
+      }
+
+      const dx = tx - c.x;
+      const dy = ty - c.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      c.vx += (dx / dist) * 65 * dt;
+      c.vy += (dy / dist) * 65 * dt;
+
+      // Soft separation
+      for (let j = 0; j < this.cells.length; j++) {
+        if (i === j) continue;
+        const o = this.cells[j];
+        const sx = c.x - o.x;
+        const sy = c.y - o.y;
+        const sd = Math.hypot(sx, sy);
+        if (sd > 0 && sd < 24) {
+          c.vx += (sx / sd) * 90 * dt;
+          c.vy += (sy / sd) * 90 * dt;
+        }
+      }
+
+      c.vx += current * 0.2 * dt;
+      const drag = Math.pow(0.18, dt);
+      c.vx *= drag;
+      c.vy *= drag;
+      c.x = this.clamp(c.x + c.vx * dt, 24, this.width - 24);
+      c.y = this.clamp(c.y + c.vy * dt, this.surfaceY + 18, this.floorY - 12);
+
+      if (!isPlaying) continue;
+
+      // Thermal survival
+      const temp = this.sampleTemperature(c.x, c.y);
+      const target = this.clamp(temp * 1.15, 0, 100);
+      c.heat += (target - c.heat) * dt * 0.35;
+
+      // Grazing nutrients
+      for (let k = this.nutrients.length - 1; k >= 0; k--) {
+        const n = this.nutrients[k];
+        if (Math.hypot(n.x - c.x, n.y - c.y) < c.radius + n.r + 12) {
+          this.energy = Math.min(this.maxEnergy, this.energy + n.value * 0.65);
+          c.energy += 0.45;
+          c.heat = Math.min(100, c.heat + 8);
+          this.score += 3;
+          this.nutrients.splice(k, 1);
+          break;
+        }
+      }
+
+      // Autonomous reproduction when warm & fed
+      if (c.energy >= 1.25 && c.heat > 48 && this.cells.length < 65) {
+        c.energy -= 0.75;
+        this.spawnCell(c.x + (Math.random() - 0.5) * 18, c.y + (Math.random() - 0.5) * 18);
+      }
+
+      // Freeze loss
+      if (c.heat <= 1) {
+        this.cells.splice(i, 1);
+      }
+    }
+  }
+}

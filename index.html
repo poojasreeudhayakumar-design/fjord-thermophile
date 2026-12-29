@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fjord Thermophile</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top Minimal HUD -->
+    <header id="hud-top" class="hud hidden">
+      <div class="hud-group">
+        <div class="stat-pill">
+          <span class="stat-label">COLONY</span>
+          <span id="stat-colony" class="stat-value">1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">HEAT</span>
+          <div class="bar-wrap"><div id="bar-heat" class="bar heat"></div></div>
+          <span id="stat-heat" class="stat-value small">80°C</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">NUTRIENTS</span>
+          <div class="bar-wrap"><div id="bar-energy" class="bar energy"></div></div>
+          <span id="stat-energy" class="stat-value small">50</span>
+        </div>
+      </div>
+
+      <div class="hud-group right">
+        <div class="stat-pill">
+          <span class="stat-label" id="stat-season">CALM TIDE</span>
+          <span id="stat-score" class="stat-value accent">0</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" title="Mute / Unmute (M)">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Bottom Action Bar -->
+    <footer id="hud-bottom" class="hud hidden">
+      <button id="btn-pulse" class="action-btn" title="Space or Click">
+        <span class="key">SPACE</span>
+        <span class="label">Thermal Pulse</span>
+      </button>
+      <button id="btn-seed" class="action-btn" title="Key 1 (Cost: 18)">
+        <span class="key">1</span>
+        <span class="label">Seed Vent</span>
+        <span class="cost">18</span>
+      </button>
+      <button id="btn-spawn" class="action-btn" title="Key 2 (Cost: 12)">
+        <span class="key">2</span>
+        <span class="label">Spawn Spores</span>
+        <span class="cost">12</span>
+      </button>
+      <button id="btn-surge" class="action-btn" title="Key 3 (Cost: 22)">
+        <span class="key">3</span>
+        <span class="label">Vent Surge</span>
+        <span class="cost">22</span>
+      </button>
+    </footer>
+
+    <!-- Toast message -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Start Overlay -->
+    <div id="overlay-start" class="overlay">
+      <div class="panel">
+        <div class="badge">2D THERMAL ECOSYSTEM SIM</div>
+        <h1>Fjord Thermophile</h1>
+        <p class="subtitle">
+          Guide a bioluminescent thermophile colony where glacial meltwater meets volcanic seafloor vents.
+          Balance heat, gather minerals, and endure shifting Nordic tides.
+        </p>
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> or <kbd>Drag</kbd> Swim</div>
+          <div><kbd>Space</kbd> / <kbd>Click</kbd> Thermal Pulse</div>
+          <div><kbd>1</kbd> Seed Vent &nbsp; <kbd>2</kbd> Spawn Spores</div>
+          <div><kbd>3</kbd> Vent Surge &nbsp; <kbd>P</kbd> Pause</div>
+        </div>
+        <button id="btn-start" class="primary-btn">Dive Into the Fjord</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="panel compact">
+        <h2>Paused</h2>
+        <p class="subtitle">The fjord currents are held still.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn">Resume</button>
+          <button id="btn-restart-pause" class="secondary-btn">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="panel compact">
+        <div class="badge cold">COLONY FROZEN</div>
+        <h2>The Fjord Grew Quiet</h2>
+        <div class="summary-stats">
+          <div><span class="k">Final Score</span><span id="end-score" class="v">0</span></div>
+          <div><span class="k">Peak Colony</span><span id="end-peak" class="v">0</span></div>
+          <div><span class="k">Seasons Endured</span><span id="end-season" class="v">1</span></div>
+        </div>
+        <button id="btn-restart" class="primary-btn">Restart Simulation</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
