@@ -48,6 +48,8 @@ const btnPause = document.getElementById("btn-pause");
 const btnResume = document.getElementById("btn-resume");
 const btnRestart = document.getElementById("btn-restart");
 const btnRestartPause = document.getElementById("btn-restart-pause");
+const btnMenuWin = document.getElementById("btn-menu-win");
+const btnMenuOver = document.getElementById("btn-menu-over");
 const btnMute = document.getElementById("btn-mute");
 
 const btnPulse = document.getElementById("btn-pulse");
@@ -138,6 +140,16 @@ btnLvl2.addEventListener("click", () => {
   sim.nextLevel();
   syncOverlays();
 });
+function goToMainMenu() {
+  audio.unlock();
+  sim.level = 1;
+  sim.reset(false);
+  sim.mode = "menu";
+  syncOverlays();
+}
+
+btnMenuWin.addEventListener("click", goToMainMenu);
+btnMenuOver.addEventListener("click", goToMainMenu);
 btnRestart.addEventListener("click", startGame);
 btnRestartPause.addEventListener("click", startGame);
 btnRestartWin.addEventListener("click", startGame);
