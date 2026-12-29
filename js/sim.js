@@ -385,8 +385,8 @@ export class FjordSim {
   triggerDash() {
     if (this.mode !== "playing") return false;
     if (this.dashCooldown > 0) return false;
-    if (this.batteryA < 15 || this.batteryB < 15) {
-      this.showToast("Low battery — recharge near a heat gradient");
+    if (this.batteryA < 28 || this.batteryB < 24) {
+      this.showToast("Low battery (need 28% BAT A / 24% BAT B) — recharge near a heat gradient");
       return false;
     }
 
@@ -412,11 +412,11 @@ export class FjordSim {
     p.vx += (dx / len) * 420;
     p.vy += (dy / len) * 420;
 
-    // Instant battery consumption + cooldown
-    this.batteryA = Math.max(0, this.batteryA - 18);
-    this.batteryB = Math.max(0, this.batteryB - 15);
+    // Instant battery consumption + cooldown (high-stakes battery challenge)
+    this.batteryA = Math.max(0, this.batteryA - 28);
+    this.batteryB = Math.max(0, this.batteryB - 24);
     this.dashActiveTimer = 0.25;
-    this.dashCooldown = 1.1;
+    this.dashCooldown = 1.25;
     this.audio?.playTone(220, 95, 0.22, 0.06, "sawtooth");
     return true;
   }
@@ -903,11 +903,11 @@ export class FjordSim {
     const accel = this.dashing ? 1480 : 760;
 
     if (this.dashing) {
-      // Both batteries drain during high-speed dashes
-      this.batteryA = Math.max(0, this.batteryA - 28 * dt);
-      this.batteryB = Math.max(0, this.batteryB - 24 * dt);
+      // Both batteries drain rapidly during high-speed dashes
+      this.batteryA = Math.max(0, this.batteryA - 42 * dt);
+      this.batteryB = Math.max(0, this.batteryB - 36 * dt);
     } else {
-      const recharge = this.harvestingRig ? 18 : 8.5;
+      const recharge = this.harvestingRig ? 16 : 5.5;
       this.batteryA = Math.min(100, this.batteryA + recharge * dt);
       this.batteryB = Math.min(100, this.batteryB + recharge * 0.9 * dt);
     }
