@@ -23,6 +23,9 @@ const barBatA = document.getElementById("bar-bata");
 const statBatB = document.getElementById("stat-batb");
 const barBatB = document.getElementById("bar-batb");
 const statSeason = document.getElementById("stat-season");
+const statTimer = document.getElementById("stat-timer");
+const statDoors = document.getElementById("stat-doors");
+const statEmbers = document.getElementById("stat-embers");
 const statScore = document.getElementById("stat-score");
 
 const endScore = document.getElementById("end-score");
@@ -248,6 +251,12 @@ function updateHUD() {
   statBatB.textContent = `${batB}%`;
   barBatB.style.width = `${batB}%`;
   statSeason.textContent = sim.season.name;
+  const mins = String(Math.floor(sim.time / 60)).padStart(2, "0");
+  const secs = String(Math.floor(sim.time % 60)).padStart(2, "0");
+  statTimer.textContent = `${mins}:${secs}`;
+  const openDoors = sim.doors.filter((d) => d.unlocked).length;
+  statDoors.textContent = `DOORS ${openDoors}/${sim.doors.length}`;
+  statEmbers.textContent = `◆ ${sim.emberCount || 0}`;
   statScore.textContent = String(Math.floor(sim.score));
 
   btnSeed.disabled = energy < COSTS.seed;
