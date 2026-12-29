@@ -487,7 +487,7 @@ export class FjordSim {
       best.heat = Math.min(100, best.heat + 20);
       this.score += 75;
       this.showToast("Rig aligned with vent! 2× ΔT harvest (+75)");
-      this.audio?.seed();
+      this.audio?.activate();
     } else if (!best.aligned) {
       this.audio?.playTone(280, 320, 0.08, 0.03, "triangle");
     }
@@ -972,6 +972,7 @@ export class FjordSim {
           p.vy = Math.max(35, p.vy);
         }
         p.heat = Math.max(0, p.heat - 18 * dt);
+        if (Math.random() < dt * 2.5) this.audio?.iceCrack();
       }
     }
 

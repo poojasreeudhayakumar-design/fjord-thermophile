@@ -101,4 +101,16 @@ export class FjordAudio {
     this.playTone(260, 520, 0.3, 0.06, "sine");
     this.playTone(390, 660, 0.35, 0.04, "triangle");
   }
+
+  // Crisp ice cracking sound (short filtered noise/frequency snap)
+  iceCrack() {
+    this.playTone(1400 + Math.random() * 400, 180, 0.14, 0.055, "sawtooth");
+    this.playTone(900, 260, 0.09, 0.035, "square");
+  }
+
+  // Warm machine activation chime when a thermophile rig locks into alignment
+  activate() {
+    this.playTone(220, 440, 0.28, 0.07, "triangle");
+    this.playTone(330, 660, 0.34, 0.05, "sine");
+  }
 }
