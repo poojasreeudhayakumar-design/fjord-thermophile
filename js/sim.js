@@ -781,6 +781,8 @@ export class FjordSim {
     }
 
     // Animate auxiliary doors sliding open & check if player reaches the open exit
+    const unlockedDoors = this.doors.filter((dr) => dr.unlocked).length;
+    const allDoorsOpen = unlockedDoors === this.doors.length;
     for (const d of this.doors) {
       if (d.unlocked && d.openProgress < 1) {
         d.openProgress = Math.min(1, d.openProgress + dt * 1.4);
@@ -792,11 +794,15 @@ export class FjordSim {
         this.player &&
         Math.hypot(this.player.x - d.x, this.player.y - d.y) < 56
       ) {
-        this.score += 300;
-        this.mode = "victory";
-        this.showToast(`Level ${this.level} Cleared!`, 3.5);
-        this.audio?.seed();
-        return;
+        if (this.level >= 2 && !allDoorsOpen) {
+          this.showToast(`Power ALL auxiliary doors to exit! (${unlockedDoors}/${this.doors.length})`, 1.4);
+        } else {
+          this.score += 300;
+          this.mode = "victory";
+          this.showToast(`Level ${this.level} Cleared!`, 3.5);
+          this.audio?.seed();
+          return;
+        }
       }
     }
 
