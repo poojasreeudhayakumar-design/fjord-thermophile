@@ -150,6 +150,9 @@ window.addEventListener("keydown", (e) => {
   } else if (k === "e") {
     audio.unlock();
     sim.rotateNearestRig(0.22);
+  } else if (k === "f") {
+    audio.unlock();
+    sim.unlockNearestDoor();
   } else if (k === "p") {
     togglePause();
   } else if (k === "m") {

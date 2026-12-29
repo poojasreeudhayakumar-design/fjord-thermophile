@@ -204,6 +204,64 @@ export function renderFjord(ctx, sim) {
   ctx.closePath();
   ctx.fill();
 
+  // 6b. Locked auxiliary doors (powered by collected cooling embers)
+  for (const d of sim.doors) {
+    const halfW = d.w * 0.5;
+    const halfH = d.h * 0.5;
+    const slide = d.openProgress * (halfW - 4);
+
+    ctx.save();
+    ctx.translate(d.x, d.y);
+
+    // Warm chamber glow peeking through when unlocked
+    if (d.unlocked) {
+      const chGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 48);
+      chGlow.addColorStop(0, "rgba(255, 214, 120, 0.55)");
+      chGlow.addColorStop(1, "rgba(255, 126, 71, 0)");
+      ctx.fillStyle = chGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Outer steel bulkhead frame
+    ctx.fillStyle = "#162a3d";
+    ctx.strokeStyle = d.unlocked ? "#38e4ae" : "#67a4c4";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-halfW - 5, -halfH - 5, d.w + 10, d.h + 10, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sliding door panels
+    ctx.fillStyle = "#263f54";
+    ctx.fillRect(-halfW, -halfH, Math.max(3, halfW - slide), d.h);
+    ctx.fillRect(slide, -halfH, Math.max(3, halfW - slide), d.h);
+
+    // Glowing ember lock sockets
+    for (let i = 0; i < d.cost; i++) {
+      const sy = -10 + i * 20;
+      const lit = d.unlocked || (sim.emberCount || 0) > i;
+      ctx.fillStyle = lit ? "#ffd166" : "rgba(103, 212, 255, 0.25)";
+      ctx.beginPath();
+      ctx.arc(0, sy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Status label above door
+    ctx.font = "700 10px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    if (d.unlocked) {
+      ctx.fillStyle = "#6fffe9";
+      ctx.fillText("OPEN", 0, -halfH - 12);
+    } else {
+      ctx.fillStyle = (sim.emberCount || 0) >= d.cost ? "#ffd166" : "#a8d6eb";
+      ctx.fillText(`F · ${sim.emberCount || 0}/${d.cost} ◆`, 0, -halfH - 12);
+    }
+
+    ctx.restore();
+  }
+
   // 7. Hydrothermal chimneys & colonized mats
   for (const v of sim.vents) {
     const baseW = v.width;

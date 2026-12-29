@@ -35,6 +35,7 @@ export class FjordSim {
     this.toastTimer = 0;
     this.harvestingRig = null;
     this.deltaT = 0;
+    this.emberCount = 0;
 
     this.surfaceY = 78;
     this.floorY = height - 46;
@@ -43,6 +44,7 @@ export class FjordSim {
     this.vents = [];
     this.rigs = [];
     this.embers = [];
+    this.doors = [];
     this.ice = [];
     this.nutrients = [];
     this.cells = [];
@@ -103,6 +105,7 @@ export class FjordSim {
     this.toastTimer = 0;
     this.harvestingRig = null;
     this.deltaT = 0;
+    this.emberCount = 0;
 
     this.surfaceY = Math.max(130, Math.min(220, this.height * 0.25));
     this.floorY = this.height - Math.max(38, this.height * 0.07);
@@ -162,6 +165,28 @@ export class FjordSim {
         maxEnergy: 100,
       });
     }
+
+    // Locked auxiliary doors powered by collected cooling embers
+    this.doors = [
+      {
+        x: 64,
+        y: this.floorY - 46,
+        w: 36,
+        h: 72,
+        cost: 2,
+        unlocked: false,
+        openProgress: 0,
+      },
+      {
+        x: this.width - 64,
+        y: this.floorY - 46,
+        w: 36,
+        h: 72,
+        cost: 2,
+        unlocked: false,
+        openProgress: 0,
+      },
+    ];
 
     // Drifting glacial ice floes
     this.ice = [];
@@ -390,6 +415,41 @@ export class FjordSim {
     return true;
   }
 
+  unlockNearestDoor() {
+    if (this.mode !== "playing") return false;
+    let best = null;
+    let bestD = Infinity;
+    for (const d of this.doors) {
+      if (d.unlocked) continue;
+      const dist = Math.hypot(d.x - this.player.x, d.y - this.player.y);
+      if (dist < bestD) {
+        bestD = dist;
+        best = d;
+      }
+    }
+    if (!best || bestD > 200) {
+      return false;
+    }
+    if (this.emberCount < best.cost) {
+      this.showToast(`Need ${best.cost} cooling embers to power door (${this.emberCount}/${best.cost})`);
+      return false;
+    }
+    this.emberCount -= best.cost;
+    best.unlocked = true;
+    this.score += 200;
+    this.energy = Math.min(this.maxEnergy, this.energy + 20);
+    this.player.heat = Math.min(100, this.player.heat + 20);
+    for (let i = 0; i < 6; i++) {
+      this.spawnNutrient(best.x + (Math.random() - 0.5) * 44, best.y + (Math.random() - 0.5) * 30, true);
+    }
+    for (let i = 0; i < 3; i++) {
+      this.spawnCell(best.x + (Math.random() - 0.5) * 30, best.y);
+    }
+    this.showToast("Auxiliary door opened! +200");
+    this.audio?.surge();
+    return true;
+  }
+
   seedNearestVent() {
     if (this.mode !== "playing") return false;
     if (this.energy < COSTS.seed) {
@@ -584,6 +644,13 @@ export class FjordSim {
       }
     }
 
+    // Animate auxiliary doors sliding open
+    for (const d of this.doors) {
+      if (d.unlocked && d.openProgress < 1) {
+        d.openProgress = Math.min(1, d.openProgress + dt * 1.4);
+      }
+    }
+
     // Update ice floes
     const current = this.season.current;
     for (let i = this.ice.length - 1; i >= 0; i--) {
@@ -718,6 +785,7 @@ export class FjordSim {
       const em = this.embers[i];
       const d = Math.hypot(em.x - p.x, em.y - p.y);
       if (d < p.radius + em.r + 22) {
+        this.emberCount += 1;
         this.energy = Math.min(this.maxEnergy, this.energy + em.value);
         this.score += 18;
         p.heat = Math.min(100, p.heat + 4);
@@ -742,6 +810,7 @@ export class FjordSim {
     // Harvest energy from hot/cold temperature gradient around floating thermophile machines
     this.harvestingRig = null;
     this.deltaT = 0;
+    this.emberCount = 0;
     for (const r of this.rigs) {
       const dx = p.x - r.x;
       const dy = p.y - (r.y + 18);
