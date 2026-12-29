@@ -36,6 +36,7 @@ export class FjordSim {
     this.harvestingRig = null;
     this.deltaT = 0;
     this.emberCount = 0;
+    this.gradientEnergy = 0;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -109,6 +110,7 @@ export class FjordSim {
     this.harvestingRig = null;
     this.deltaT = 0;
     this.emberCount = 0;
+    this.gradientEnergy = 0;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -171,7 +173,7 @@ export class FjordSim {
       });
     }
 
-    // Locked auxiliary doors powered by collected cooling embers
+    // Locked auxiliary doors powered by collected cooling embers + ΔT heat-gradient energy
     this.doors = [
       {
         x: 64,
@@ -179,6 +181,7 @@ export class FjordSim {
         w: 36,
         h: 72,
         cost: 2,
+        energyCost: 30,
         unlocked: false,
         openProgress: 0,
       },
@@ -188,6 +191,7 @@ export class FjordSim {
         w: 36,
         h: 72,
         cost: 2,
+        energyCost: 30,
         unlocked: false,
         openProgress: 0,
       },
@@ -439,7 +443,12 @@ export class FjordSim {
       this.showToast(`Need ${best.cost} cooling embers to power door (${this.emberCount}/${best.cost})`);
       return false;
     }
+    if (this.energy < best.energyCost) {
+      this.showToast(`Need ${best.energyCost} energy from heat gradients (${Math.floor(this.energy)}/${best.energyCost})`);
+      return false;
+    }
     this.emberCount -= best.cost;
+    this.energy -= best.energyCost;
     best.unlocked = true;
     this.score += 200;
     this.energy = Math.min(this.maxEnergy, this.energy + 20);
@@ -816,6 +825,7 @@ export class FjordSim {
     this.harvestingRig = null;
     this.deltaT = 0;
     this.emberCount = 0;
+    this.gradientEnergy = 0;
     this.level = 1;
     this.tutorialComplete = false;
     this.tutorialStep = 0;
@@ -837,7 +847,9 @@ export class FjordSim {
     if (this.harvestingRig) {
       const mult = this.harvestingRig.aligned ? 2.0 : 1.0;
       const rate = (this.deltaT / 55) * 6.5 * mult;
+      const gained = Math.min(rate * dt, this.maxEnergy - this.energy);
       this.energy = Math.min(this.maxEnergy, this.energy + rate * dt);
+      this.gradientEnergy += Math.max(0, gained);
       this.score += rate * 0.9 * dt;
       p.heat = Math.min(100, p.heat + (this.deltaT * 0.08 * mult) * dt);
     }

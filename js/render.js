@@ -248,15 +248,17 @@ export function renderFjord(ctx, sim) {
       ctx.fill();
     }
 
-    // Status label above door
+    // Status label above door (shows both cooling embers and energy needed)
     ctx.font = "700 10px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     if (d.unlocked) {
       ctx.fillStyle = "#6fffe9";
       ctx.fillText("OPEN", 0, -halfH - 12);
     } else {
-      ctx.fillStyle = (sim.emberCount || 0) >= d.cost ? "#ffd166" : "#a8d6eb";
-      ctx.fillText(`F · ${sim.emberCount || 0}/${d.cost} ◆`, 0, -halfH - 12);
+      const hasEmbers = (sim.emberCount || 0) >= d.cost;
+      const hasEnergy = Math.floor(sim.energy) >= (d.energyCost || 30);
+      ctx.fillStyle = hasEmbers && hasEnergy ? "#ffd166" : "#a8d6eb";
+      ctx.fillText(`F · ${sim.emberCount || 0}/${d.cost}◆ · ${Math.floor(sim.energy)}/${d.energyCost || 30}⚡`, 0, -halfH - 12);
     }
 
     ctx.restore();
