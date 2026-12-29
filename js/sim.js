@@ -495,9 +495,10 @@ export class FjordSim {
   }
 
   nextLevel() {
-    this.level += 1;
+    const targetLevel = this.level + 1;
     const savedScore = this.score;
     this.reset(true);
+    this.level = targetLevel;
     this.score = savedScore;
 
     // Scale floating thermophile rigs for higher levels
