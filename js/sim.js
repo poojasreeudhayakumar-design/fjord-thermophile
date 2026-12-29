@@ -36,6 +36,9 @@ export class FjordSim {
     this.harvestingRig = null;
     this.deltaT = 0;
     this.emberCount = 0;
+    this.level = 1;
+    this.tutorialComplete = false;
+    this.tutorialStep = 0;
 
     this.surfaceY = 78;
     this.floorY = height - 46;
@@ -106,6 +109,9 @@ export class FjordSim {
     this.harvestingRig = null;
     this.deltaT = 0;
     this.emberCount = 0;
+    this.level = 1;
+    this.tutorialComplete = false;
+    this.tutorialStep = 0;
 
     this.surfaceY = Math.max(130, Math.min(220, this.height * 0.25));
     this.floorY = this.height - Math.max(38, this.height * 0.07);
@@ -143,25 +149,24 @@ export class FjordSim {
       });
     }
 
-    // Floating glacier platforms carrying thermophile machines
+    // Floating glacier platforms carrying thermophile machines (Level 1 tutorial: 2 rigs)
     this.rigs = [];
     this.embers = [];
-    const rigCount = Math.max(3, Math.min(4, Math.floor(this.width / 320)));
-    for (let i = 0; i < rigCount; i++) {
-      const t = (i + 0.5) / rigCount;
-      const rx = this.clamp(t * this.width + (Math.random() - 0.5) * 40, 120, this.width - 120);
+    const rigPositions = [0.33, 0.67];
+    for (let i = 0; i < rigPositions.length; i++) {
+      const rx = this.clamp(rigPositions[i] * this.width, 130, this.width - 130);
       this.rigs.push({
         x: rx,
         y: this.surfaceY + 4,
-        w: 92 + Math.random() * 24,
+        w: 108,
         h: 18,
-        heat: 42 + Math.random() * 48,
-        targetHeat: 55 + Math.random() * 35,
-        phase: Math.random() * Math.PI * 2,
-        angle: Math.PI / 2 + (Math.random() < 0.5 ? -0.9 : 0.9),
+        heat: 68,
+        targetHeat: 78,
+        phase: i * 1.4,
+        angle: Math.PI / 2 + (i === 0 ? -0.75 : 0.75),
         targetAngle: Math.PI / 2,
         aligned: false,
-        storedEnergy: 0,
+        storedEnergy: 12,
         maxEnergy: 100,
       });
     }
@@ -811,6 +816,9 @@ export class FjordSim {
     this.harvestingRig = null;
     this.deltaT = 0;
     this.emberCount = 0;
+    this.level = 1;
+    this.tutorialComplete = false;
+    this.tutorialStep = 0;
     for (const r of this.rigs) {
       const dx = p.x - r.x;
       const dy = p.y - (r.y + 18);
@@ -832,6 +840,22 @@ export class FjordSim {
       this.energy = Math.min(this.maxEnergy, this.energy + rate * dt);
       this.score += rate * 0.9 * dt;
       p.heat = Math.min(100, p.heat + (this.deltaT * 0.08 * mult) * dt);
+    }
+
+    // Level 1 Tutorial progress tracking
+    if (this.mode === "playing" && this.level === 1 && !this.tutorialComplete) {
+      const alignedCount = this.rigs.filter((r) => r.aligned).length;
+      if (alignedCount < this.rigs.length) {
+        this.tutorialStep = 1;
+      } else if (this.energy < 85) {
+        this.tutorialStep = 2;
+      } else {
+        this.tutorialStep = 3;
+        this.tutorialComplete = true;
+        this.score += 250;
+        this.showToast("Level 1 Complete! +250 — Unlock doors (F) & expand your colony!", 4.5);
+        this.audio?.surge();
+      }
     }
 
     // Passive score from colonized vents & colony size

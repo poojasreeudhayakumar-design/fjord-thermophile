@@ -799,6 +799,35 @@ export function renderFjord(ctx, sim) {
 
     ctx.restore();
   }
+
+  // 15. Level 1 Tutorial Objective Pill (only during playing mode)
+  if (sim.mode === "playing" && sim.level === 1 && !sim.tutorialComplete) {
+    const alignedCount = sim.rigs.filter((r) => r.aligned).length;
+    const msg =
+      sim.tutorialStep <= 1
+        ? `LEVEL 1 · Align both rigs with Q / E (${alignedCount}/${sim.rigs.length})`
+        : `LEVEL 1 · Swim near aligned rigs to collect energy (${Math.floor(sim.energy)}/85)`;
+
+    ctx.save();
+    ctx.font = "700 12px 'Segoe UI', sans-serif";
+    const textW = ctx.measureText(msg).width;
+    const pillW = textW + 28;
+    const pillX = w * 0.5 - pillW * 0.5;
+    const pillY = 66;
+    ctx.fillStyle = "rgba(7, 22, 36, 0.84)";
+    ctx.strokeStyle = "rgba(56, 228, 174, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, 28, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#c9fff0";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(msg, w * 0.5, pillY + 14.5);
+    ctx.restore();
+  }
 }
 
 function drawCliff(ctx, edgeX, topY, botY, maxDepth, isLeft) {
